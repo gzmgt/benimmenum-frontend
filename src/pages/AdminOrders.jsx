@@ -9,6 +9,7 @@ const AdminOrders = () => {
     const [editItems, setEditItems] = useState([]); // Düzenleme sırasındaki ürünler
     const [showProductAdd, setShowProductAdd] = useState(false); // Ürün ekleme listesi görünürlüğü
     const [allProducts, setAllProducts] = useState([]); // Ürün listesi
+    const [notification, setNotification] = useState(null);
     const socket = useContext(SocketContext);
 
     useEffect(() => {
@@ -26,6 +27,11 @@ const AdminOrders = () => {
             }
         };
     }, [socket]);
+
+    const showNotification = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 3000);
+    };
 
     const fetchOrders = () => {
         // Cache busting ekleyelim
@@ -49,22 +55,18 @@ const AdminOrders = () => {
         // Müşteri kontrolü: Müşteri adı veya ID'si yoksa
         const customerName = order.customer_name;
         if (!order.customer_id && !customerName) {
-            alert(`⚠️ HATA: Bu sipariş bir müşteriye atanmamış!\n\nDEBUG BILGISI:\nID: ${order.id}\nMüşteri: ${customerName || 'Yok'}\nCustomer ID: ${order.customer_id}\n\nVeresiye defterine işlemek için bir müşteri seçmelisiniz.`);
+            showNotification(`⚠️ HATA: Bu sipariş bir müşteriye atanmamış! Veresiye için müşteri seçiniz.`, 'error');
             return;
         }
-
-        // Onay kaldırıldı: Direkt işlem yapılıyor
-        // const confirmName = customerName || 'Bilinmeyen Müşteri';
-        // if (!window.confirm(`${confirmName} için bu siparişi VERESİYE (Borç) olarak kaydetmek istiyor musunuz?`)) return;
 
         try {
             await api.post('/orders/mark-veresiye', { order_id: order.id });
             setSelectedOrderForPayment(null);
             fetchOrders(); // Refresh list to remove the order
-            // alert('✅ Sipariş veresiye defterine başarıyla işlendi.'); // Alert yerine toast better but valid for now
+            showNotification('✅ Sipariş veresiye defterine başarıyla işlendi.');
         } catch (error) {
             console.error(error);
-            alert('❌ Veresiye işlemi başarısız: ' + (error.response?.data?.error || error.message));
+            showNotification('❌ Veresiye işlemi başarısız: ' + (error.response?.data?.error || error.message), 'error');
         }
     };
 
@@ -78,19 +80,20 @@ const AdminOrders = () => {
 
             setOrders(prev => prev.filter(o => o.id !== order.id));
             setSelectedOrderForPayment(null);
+            showNotification(`✅ Ödeme alındı (${method === 'cash' ? 'Nakit' : 'Kart'})`);
         } catch (error) {
             console.error(error);
-            alert('İşlem başarısız: ' + error.message);
+            showNotification('❌ İşlem başarısız: ' + error.message, 'error');
         }
     };
 
     const handlePrint = async (orderId) => {
         try {
+            showNotification('🖨️ Fiş yazıcıya gönderildi.', 'success');
             await api.post(`/orders/${orderId}/print`);
-            alert('Fiş yazıcıya gönderildi.');
         } catch (error) {
             console.error(error);
-            alert('Yazıcı hatası: ' + (error.response?.data?.error || error.message));
+            showNotification('❌ Yazıcı hatası: ' + (error.response?.data?.error || error.message), 'error');
         }
     };
 
@@ -99,10 +102,6 @@ const AdminOrders = () => {
         setEditingOrder(order.id);
         setEditItems([...order.items.map(item => ({
             ...item,
-            // Backend'den 'name' geliyor, ama update için product_id lazım.
-            // getOrders endpoint'i items içinde ids döndürmeli veya biz name'den bulmalıyız.
-            // Backend getOrders'ı kontrol edince product_id gelmediğini gördüm, orayı düzelteceğim.
-            // Şimdilik existing item yapısında product_id olduğunu varsayalım (Controller'da düzelteceğim).
         }))]);
     };
 
@@ -131,14 +130,20 @@ const AdminOrders = () => {
             await api.put(`/orders/${editingOrder}`, { items: editItems, total_amount: total });
             setEditingOrder(null);
             fetchOrders();
+            showNotification('✅ Sipariş güncellendi.');
         } catch (error) {
-            alert('Güncelleme hatası: ' + error.message);
+            showNotification('❌ Güncelleme hatası: ' + error.message, 'error');
         }
     };
 
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 relative relative z-0">
+            {notification && (
+                <div className={`fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-2xl z-50 text-white font-bold animate-bounce ${notification.type === 'error' ? 'bg-red-600' : 'bg-green-600'}`}>
+                    {notification.message}
+                </div>
+            )}
             <h2 className="text-3xl font-bold text-gray-200">Gelen Siparişler (Mutfak & Kasa)</h2>
             <p className="text-gray-400">Bekleyen ve aktif masa siparişleri burada listelenir.</p>
 
