@@ -3,7 +3,7 @@ import axios from 'axios';
 // Backend URL'i. Geliştirme ortamında localhost veya IP adresi olabilir.
 // Vite proxy'si kullanabiliriz veya direkt IP verebiliriz.
 // Şimdilik window.location.hostname kullanarak dinamik yapalım, böylece telefondan girince de çalışır.
-const baseURL = `http://${window.location.hostname}:3001/api`;
+const baseURL = import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:3001/api`;
 
 const api = axios.create({
     baseURL,

@@ -8,7 +8,9 @@ export const SocketProvider = ({ children }) => {
 
     useEffect(() => {
         // Backend URL
-        const ENDPOINT = `http://${window.location.hostname}:3001`;
+        const ENDPOINT = import.meta.env.VITE_API_BASE_URL
+            ? import.meta.env.VITE_API_BASE_URL.replace('/api', '')
+            : `http://${window.location.hostname}:3001`;
         const newSocket = io(ENDPOINT, {
             transports: ['websocket'],
             reconnectionAttempts: 5,
