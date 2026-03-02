@@ -1,0 +1,91 @@
+import React from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+
+const Layout = () => {
+    const location = useLocation();
+
+    // Sidebar Link Bileşeni
+    const NavLink = ({ to, icon, text }) => {
+        const isActive = location.pathname === to || (to !== '/' && location.pathname.startsWith(to));
+        return (
+            <Link
+                to={to}
+                className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${isActive
+                    ? 'bg-orange-500 text-white font-medium shadow-lg shadow-orange-500/30'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }`}
+            >
+                <span className="text-xl">{icon}</span>
+                <span>{text}</span>
+            </Link>
+        );
+    };
+
+    return (
+        <div className="flex h-screen bg-[#1a1d21] text-gray-200 font-sans">
+            {/* Sidebar */}
+            <div className="w-64 bg-[#1e2126] border-r border-white/5 flex flex-col">
+                <div className="p-6">
+                    <div className="flex items-center space-x-2">
+                        <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center text-white font-bold text-lg">B</div>
+                        <h1 className="text-xl font-bold text-white tracking-wide">BenimMenüm</h1>
+                    </div>
+                </div>
+
+                <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+                    <NavLink to="/admin" icon="💠" text="Raporlar (Dashboard)" />
+                    <NavLink to="/admin/financials" icon="📊" text="Finansans" />
+                    <NavLink to="/" icon="👥" text="Müşteriler" />
+                    <NavLink to="/admin/remote-customers" icon="📦" text="Uzaktaki Müşteriler" />
+                    <NavLink to="/veresiye" icon="📒" text="Veresiye" />
+                    <NavLink to="/admin/quick-order" icon="⚡" text="Hızlı Sipariş" />
+                    <NavLink to="/admin/orders" icon="💳" text="Ödeme Al" />
+                    <NavLink to="/admin/menu" icon="👥" text="Personel Yönetimi" />
+
+                    <div className="pt-4 pb-2">
+                        <p className="px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">STOK & ENVANTER</p>
+                    </div>
+                    <NavLink to="/admin/stock" icon="🏗️" text="Stok Giriş/Çıkış" />
+                    <NavLink to="/admin/stock-reports" icon="🧪" text="Kullanım Raporu" />
+
+                    <div className="pt-4 pb-2">
+                        <p className="px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">DİĞER</p>
+                    </div>
+                    <NavLink to="/admin/menu" icon="🍔" text="Menü / Ürünler" />
+                    <NavLink to="/admin/reports" icon="📝" text="Eski Raporlar" />
+                    <NavLink to="/admin/settings" icon="⚙️" text="Ayarlar" />
+                </nav>
+
+                <div className="p-4 border-t border-white/5">
+                    <div className="flex items-center space-x-3 px-4 py-2">
+                        <div className="w-8 h-8 rounded-full bg-gray-700"></div>
+                        <div>
+                            <p className="text-sm font-medium text-white">Admin</p>
+                            <p className="text-xs text-gray-500">Yönetici</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col h-screen overflow-hidden">
+                {/* Header (Mobil uyumluluk veya genel arama için) */}
+                <header className="h-16 bg-[#1e2126] border-b border-white/5 flex items-center justify-between px-6">
+                    <div className="text-sm text-gray-400">
+                        BenimMenüm - Restoran Yönetim Sistemi
+                    </div>
+                    <div>
+                        {/* Sağ üst araçlar */}
+                    </div>
+                </header>
+
+                {/* Page Content */}
+                <main className="flex-1 overflow-auto p-6 bg-[#1a1d21]">
+                    <Outlet />
+                </main>
+            </div>
+        </div>
+    );
+};
+
+export default Layout;
