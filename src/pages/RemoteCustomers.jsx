@@ -51,7 +51,6 @@ const RemoteCustomers = () => {
         try {
             await api.put(`/tables/${selectedTableId}/customers/${selectedCustomerToRecall.id}/move-active`);
             fetchRemoteCustomers();
-            alert(`✅ ${selectedCustomerToRecall.name} başarıyla masaya geri alındı!`);
             setShowRecallModal(false);
             setSelectedCustomerToRecall(null);
         } catch (error) {

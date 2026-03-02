@@ -50,7 +50,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
     const handlePrint = async (orderId) => {
         try {
             await api.post(`/orders/${orderId}/print`);
-            alert('Yazdırma işlemi başlatıldı.');
+            // alert('Yazdırma işlemi başlatıldı.'); // Removed native alert
         } catch (error) {
             console.error('Yazdırma hatası:', error);
             alert('Yazdırma başarısız oldu.');
@@ -61,7 +61,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
         if (!window.confirm('Bu siparişi iptal etmek istediğinize emin misiniz? Bütün stoklar geri iade edilecek.')) return;
         try {
             await api.post(`/orders/${orderId}/cancel`);
-            alert('Sipariş başarıyla iptal edildi.');
+            // alert('Sipariş başarıyla iptal edildi.'); // Removed native alert
             fetchData(); // Refresh the list
         } catch (error) {
             console.error('İptal hatası:', error);

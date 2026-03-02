@@ -6,6 +6,14 @@ import { SocketContext } from '../context/SocketContext';
 const QuickOrder = () => {
     const [categories, setCategories] = useState([]);
     const [products, setProducts] = useState([]);
+    const [paymentMethod, setPaymentMethod] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [notification, setNotification] = useState(null);
+
+    const showNotification = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 3000);
+    };
     const [activeCategory, setActiveCategory] = useState(null);
     const [cart, setCart] = useState([]);
     const [confirmState, setConfirmState] = useState({ type: null, step: 0 });
@@ -154,7 +162,7 @@ const QuickOrder = () => {
                 status: 'completed',
                 payment_method: method
             });
-            alert('✅ Satış Tamamlandı!');
+            showNotification('✅ Satış Tamamlandı!'); // Replaced alert with showNotification
             setCart([]);
 
             // Reset to Quick Sale or keep selection? 
@@ -183,8 +191,14 @@ const QuickOrder = () => {
         : products;
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100vh-100px)] gap-4">
-            {/* Sol: Menü */}
+        <div className="flex flex-row h-[calc(100vh-6rem)] w-full gap-4 overflow-hidden relative">
+            {notification && (
+                <div className={`fixed top - 4 left - 1 / 2 transform - translate - x - 1 / 2 px - 6 py - 3 rounded - xl shadow - 2xl z - 50 text - white font - bold animate - bounce ${notification.type === 'error' ? 'bg-red-600' : 'bg-green-600'} `}>
+                    {notification.message}
+                </div>
+            )}
+
+            {/* SOL PANEL (Kategoriler ve Ürünler) */}
             <div className="flex-1 flex flex-col bg-[#1e2126] rounded-xl overflow-hidden border border-white/5">
                 {/* Müşteri Seçimi */}
                 <div className="p-4 border-b border-white/5 bg-[#252830]">
@@ -197,10 +211,10 @@ const QuickOrder = () => {
                                 <button
                                     key={cust.id}
                                     onClick={() => setSelectedCustomer(cust)}
-                                    className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-all whitespace-nowrap border ${selectedCustomer?.id === cust.id
-                                        ? 'bg-orange-500 border-orange-500 text-white shadow-lg'
-                                        : 'bg-[#2a2e35] border-white/10 text-gray-300 hover:bg-[#32363e]'
-                                        }`}
+                                    className={`px - 4 py - 2 rounded - lg flex items - center gap - 2 transition - all whitespace - nowrap border ${selectedCustomer?.id === cust.id
+                                            ? 'bg-orange-500 border-orange-500 text-white shadow-lg'
+                                            : 'bg-[#2a2e35] border-white/10 text-gray-300 hover:bg-[#32363e]'
+                                        } `}
                                 >
                                     <span>{cust.id === 'quick_sale' ? '⚡' : '👤'}</span>
                                     <span className="font-bold">{cust.name}</span>
@@ -216,9 +230,10 @@ const QuickOrder = () => {
                         <button
                             key={cat.id}
                             onClick={() => setActiveCategory(cat.id)}
-                            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-colors ${activeCategory === cat.id
-                                ? 'bg-orange-500 text-white font-bold'
-                                : 'bg-[#2a2e35] text-gray-300 hover:bg-[#32363e]'}`}
+                            className={`px - 4 py - 2 rounded - lg whitespace - nowrap transition - colors ${activeCategory === cat.id
+                                    ? 'bg-orange-500 text-white font-bold'
+                                    : 'bg-[#2a2e35] text-gray-300 hover:bg-[#32363e]'
+                                } `}
                         >
                             {cat.name}
                         </button>
@@ -370,9 +385,9 @@ const QuickOrder = () => {
                         <button
                             onClick={() => handlePaymentClick('cash')}
                             className={`${confirmState.type === 'cash' && confirmState.step === 1
-                                ? 'bg-green-700 ring-4 ring-green-500/50'
-                                : 'bg-green-600 hover:bg-green-700'
-                                } text-white py-4 rounded-xl font-bold flex flex-col items-center justify-center transition-all active:scale-95`}
+                                    ? 'bg-green-700 ring-4 ring-green-500/50'
+                                    : 'bg-green-600 hover:bg-green-700'
+                                } text - white py - 4 rounded - xl font - bold flex flex - col items - center justify - center transition - all active: scale - 95`}
                         >
                             <span className="text-2xl mb-1">{confirmState.type === 'cash' && confirmState.step === 1 ? '✔' : '💵'}</span>
                             {confirmState.type === 'cash' && confirmState.step === 1 ? 'Onayla' : 'NAKİT'}
@@ -380,9 +395,9 @@ const QuickOrder = () => {
                         <button
                             onClick={() => handlePaymentClick('credit_card')}
                             className={`${confirmState.type === 'credit_card' && confirmState.step === 1
-                                ? 'bg-blue-700 ring-4 ring-blue-500/50'
-                                : 'bg-blue-600 hover:bg-blue-700'
-                                } text-white py-4 rounded-xl font-bold flex flex-col items-center justify-center transition-all active:scale-95`}
+                                    ? 'bg-blue-700 ring-4 ring-blue-500/50'
+                                    : 'bg-blue-600 hover:bg-blue-700'
+                                } text - white py - 4 rounded - xl font - bold flex flex - col items - center justify - center transition - all active: scale - 95`}
                         >
                             <span className="text-2xl mb-1">{confirmState.type === 'credit_card' && confirmState.step === 1 ? '✔' : '💳'}</span>
                             {confirmState.type === 'credit_card' && confirmState.step === 1 ? 'Onayla' : 'KREDİ KARTI'}

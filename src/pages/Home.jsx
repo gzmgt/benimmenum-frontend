@@ -493,17 +493,25 @@ const Home = () => {
                             <button onClick={() => setIsAddingCustomer(false)} className="text-gray-400 hover:text-white text-2xl">&times;</button>
                         </div>
 
-                        {/* Arama Input */}
-                        <div className="mb-4">
+                        {/* Arama Input (Form for easy mobile keyboard submit) */}
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (newCustomerName.trim() && !directoryCustomers.some(c => c.name.toLowerCase() === newCustomerName.trim().toLowerCase())) {
+                                    handleAddCustomer();
+                                }
+                            }}
+                            className="mb-4"
+                        >
                             <input
                                 autoFocus={isAddingCustomer} // Focus when opened
                                 type="text"
                                 value={newCustomerName}
                                 onChange={e => setNewCustomerName(e.target.value)}
-                                placeholder="İsim ara veya yeni yaz..."
+                                placeholder="İsim ara veya yeni yaz... (Enter ile ekle)"
                                 className="w-full bg-[#1a1d21] text-white p-4 rounded-xl border border-white/20 focus:border-orange-500 outline-none text-xl placeholder-gray-600"
                             />
-                        </div>
+                        </form>
 
                         {/* İngiliz Müşteri Seçeneği */}
                         <div className="mb-4 flex items-center gap-3 bg-[#1a1d21] p-3 rounded-xl border border-white/5">
