@@ -56,14 +56,24 @@ const Layout = () => {
                     <NavLink to="/admin/settings" icon="⚙️" text="Ayarlar" />
                 </nav>
 
-                <div className="p-4 border-t border-white/5">
+                <div className="p-4 border-t border-white/5 space-y-4">
                     <div className="flex items-center space-x-3 px-4 py-2">
-                        <div className="w-8 h-8 rounded-full bg-gray-700"></div>
+                        <div className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold">R</div>
                         <div>
-                            <p className="text-sm font-medium text-white">Admin</p>
-                            <p className="text-xs text-gray-500">Yönetici</p>
+                            <p className="text-sm font-medium text-white">Yönetici</p>
+                            <p className="text-xs text-gray-500">Restoran Hesabı</p>
                         </div>
                     </div>
+                    <button
+                        onClick={() => {
+                            localStorage.clear();
+                            window.location.href = '/login';
+                        }}
+                        className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 py-2 rounded-lg transition-colors font-bold text-sm"
+                    >
+                        <span>🚪</span>
+                        <span>Güvenli Çıkış Yap</span>
+                    </button>
                 </div>
             </div>
 
