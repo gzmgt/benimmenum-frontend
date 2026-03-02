@@ -9,15 +9,21 @@ const Register = () => {
     const navigate = useNavigate();
 
     const [licenseType, setLicenseType] = useState('trial');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleRegister = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return; // Prevent double clicks
+
+        setIsSubmitting(true);
         try {
             await api.post('/auth/register', { restaurantName, username, password, licenseType });
             alert('Kayıt başarılı! Giriş yapabilirsiniz.');
             navigate('/login');
         } catch (error) {
-            alert('Kayıt başarısız!');
+            alert('Kayıt başarısız! Lütfen tekrar deneyin.');
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -83,8 +89,12 @@ const Register = () => {
                             onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
-                    <button type="submit" className="w-full bg-green-500 text-white p-3 rounded-lg font-bold hover:bg-green-600 transition mt-6">
-                        {licenseType === 'trial' ? 'Ücretsiz Kaydol ve Başla' : 'Satın Al ve Başla (Demo)'}
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className={`w-full text-white p-3 rounded-lg font-bold transition mt-6 ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-500 hover:bg-green-600'}`}
+                    >
+                        {isSubmitting ? 'Kayıt Yapılıyor, Lütfen Bekleyin...' : (licenseType === 'trial' ? 'Ücretsiz Kaydol ve Başla' : 'Satın Al ve Başla (Demo)')}
                     </button>
                 </form>
                 <div className="mt-6 text-center border-t pt-4">

@@ -16,6 +16,7 @@ const Login = () => {
 
             localStorage.setItem('token', res.data.token);
             localStorage.setItem('role', res.data.role);
+            if (res.data.username) localStorage.setItem('username', res.data.username);
             if (res.data.restaurantId) {
                 localStorage.setItem('restaurantId', res.data.restaurantId);
             }
