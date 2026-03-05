@@ -29,13 +29,13 @@ const Layout = () => {
             {/* Sidebar Backdrop */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black/50 z-[90] md:hidden backdrop-blur-sm"
+                    className="fixed inset-0 bg-black/50 z-[90] backdrop-blur-sm"
                     onClick={() => setIsSidebarOpen(false)}
                 ></div>
             )}
 
             {/* Sidebar */}
-            <aside className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-[#1e2126] border-r border-gray-200 dark:border-white/5 z-[100] transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            <aside className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-[#1e2126] border-r border-gray-200 dark:border-white/5 z-[100] transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}>
                 <div className="p-6 flex justify-between items-center">
                     <div className="flex items-center space-x-2">
