@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
+import { useNavigate } from 'react-router-dom';
 
 const RemoteCustomers = () => {
+    const navigate = useNavigate();
     const [remoteCustomers, setRemoteCustomers] = useState([]);
     const [tables, setTables] = useState([]); // Tables state
     const [loading, setLoading] = useState(false);
@@ -77,13 +79,23 @@ const RemoteCustomers = () => {
 
     return (
         <div className="space-y-6">
-            <div className="bg-[#1e2126] p-6 rounded-2xl border border-white/5 shadow-lg flex justify-between items-center">
-                <h2 className="text-2xl font-bold text-gray-200 flex items-center gap-3">
-                    <span className="bg-purple-600/20 text-purple-500 p-2 rounded-lg text-xl">📦</span>
-                    Uzaktaki Müşteriler (Açık Hesaplar)
-                </h2>
-                <div className="text-sm text-gray-500">
-                    Masadan kalkmış fakat hesabı kapanmamış müşteriler
+            <div className="bg-[#1e2126] p-4 lg:p-6 rounded-2xl border border-white/5 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3 lg:gap-4 w-full sm:w-auto">
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="bg-[#2a2e35] hover:bg-orange-500 hover:text-white text-gray-300 px-4 py-2 lg:p-3 rounded-xl font-bold flex items-center gap-2 transition-all border border-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500 shrink-0 active:scale-95"
+                    >
+                        <span className="text-xl leading-none">←</span> <span>Geri</span>
+                    </button>
+                    <div>
+                        <h2 className="text-lg lg:text-2xl font-bold text-gray-200 flex items-center gap-2 lg:gap-3">
+                            <span className="bg-purple-600/20 text-purple-500 p-2 rounded-lg text-base lg:text-xl shrink-0">📦</span>
+                            Uzaktaki Müşteriler
+                        </h2>
+                        <div className="text-xs lg:text-sm text-gray-500 mt-1">
+                            Açık Hesaplar (Bekleyen Müşteriler)
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -94,7 +106,7 @@ const RemoteCustomers = () => {
                     {remoteCustomers.map(cust => (
                         <div key={cust.id} className="bg-[#1e2126] rounded-2xl border border-white/5 p-6 shadow-md hover:border-purple-500/50 transition-all flex flex-col relative group">
                             <div className="flex items-center gap-4 mb-4">
-                                <div className="text-4xl bg-[#252830] p-3 rounded-full text-gray-400">👤</div>
+                                <div className="text-3xl bg-[#252830] p-2 rounded-xl text-gray-400">👤</div>
                                 <div>
                                     <h3 className="text-xl font-bold text-white max-w-[150px] truncate">{cust.name}</h3>
                                     <div className="flex gap-2 items-center mt-1">

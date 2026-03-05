@@ -7,7 +7,13 @@ const AdminMenu = () => {
     const [ingredients, setIngredients] = useState([]); // Stok Malzemeleri
 
     // Form States
+    // Form States
     const [newCatName, setNewCatName] = useState('');
+    const [newCatImage, setNewCatImage] = useState(''); // YENİ: Kategori görseli
+
+    const [editingCategory, setEditingCategory] = useState(null);
+    const [editCatName, setEditCatName] = useState('');
+    const [editCatImage, setEditCatImage] = useState('');
 
     // Modal & Edit States
     const [showModal, setShowModal] = useState(false);
@@ -23,6 +29,8 @@ const AdminMenu = () => {
     const [showImageSearch, setShowImageSearch] = useState(false);
     const [imageResults, setImageResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [imageSearchTarget, setImageSearchTarget] = useState('product'); // 'product' | 'category'
 
     // Reçete States
     const [productIngredients, setProductIngredients] = useState([]);
@@ -67,10 +75,23 @@ const AdminMenu = () => {
     const handleAddCategory = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/categories', { name: newCatName });
+            await api.post('/categories', { name: newCatName, image_url: newCatImage });
             setNewCatName('');
+            setNewCatImage('');
             fetchData();
             showNotification('✅ Kategori başarıyla eklendi');
+        } catch (error) {
+            showNotification('❌ Hata: ' + (error.response?.data?.error || error.message), 'error');
+        }
+    };
+
+    const handleSaveCategory = async (e) => {
+        e.preventDefault();
+        try {
+            await api.put(`/categories/${editingCategory.id}`, { name: editCatName, image_url: editCatImage });
+            setEditingCategory(null);
+            fetchData();
+            showNotification('✅ Kategori başarıyla güncellendi');
         } catch (error) {
             showNotification('❌ Hata: ' + (error.response?.data?.error || error.message), 'error');
         }
@@ -84,7 +105,7 @@ const AdminMenu = () => {
             setProdName(product.name);
             setProdPrice(product.price);
             setProdCat(product.category_id);
-            setProdImage(product.image_url || ''); // YENİ
+            setProdImage(product.image_url || '');
             fetchProductIngredients(product.id);
         } else {
             setIsEditing(false);
@@ -92,7 +113,7 @@ const AdminMenu = () => {
             setProdName('');
             setProdPrice('');
             setProdCat('');
-            setProdImage(''); // YENİ
+            setProdImage('');
             setProductIngredients([]);
         }
         setShowModal(true);
@@ -111,12 +132,11 @@ const AdminMenu = () => {
             if (isEditing && currentProduct) {
                 await api.put(`/products/${currentProduct.id}`, payload);
                 showNotification('✅ Ürün başarıyla güncellendi');
-                fetchData(); // Güncellenen tabloyu çek
-                // Kapatmıyoruz ki recibi editleyebilsin.
+                fetchData();
             } else {
                 const res = await api.post('/products', payload);
                 setCurrentProduct(res.data);
-                setIsEditing(true); // Artık reçete eklenebilir
+                setIsEditing(true);
                 showNotification('✅ Ürün başarıyla eklendi, artık reçete ayarlayabilirsiniz.');
                 fetchData();
             }
@@ -126,16 +146,19 @@ const AdminMenu = () => {
     };
 
     // Görsel Arama İşlemi
-    const handleSearchImage = async () => {
-        if (!prodName) {
-            alert('Lütfen önce bir ürün adı girin! (Örn: Coca Cola)');
+    const handleSearchImage = async (target = 'product', forceQuery = null) => {
+        const query = forceQuery || (target === 'product' ? prodName : target === 'editCategory' ? editCatName : newCatName);
+        if (!query) {
+            alert('Lütfen arama için bir isim girin!');
             return;
         }
+        setSearchQuery(query);
+        setImageSearchTarget(target);
         setSearchLoading(true);
         setShowImageSearch(true);
         try {
-            const res = await api.get(`/images/search?q=${encodeURIComponent(prodName)}`);
-            setImageResults(res.data.slice(0, 15)); // İlk 15 sonucu al
+            const res = await api.get(`/images/search?q=${encodeURIComponent(query)}`);
+            setImageResults(res.data.slice(0, 15));
         } catch (err) {
             alert('Görsel aranırken bir hata oluştu');
             setShowImageSearch(false);
@@ -145,7 +168,13 @@ const AdminMenu = () => {
     };
 
     const handleSelectImage = (url) => {
-        setProdImage(url);
+        if (imageSearchTarget === 'category') {
+            setNewCatImage(url);
+        } else if (imageSearchTarget === 'editCategory') {
+            setEditCatImage(url);
+        } else {
+            setProdImage(url);
+        }
         setShowImageSearch(false);
     };
 
@@ -202,16 +231,60 @@ const AdminMenu = () => {
                                 className="flex-1 rounded-lg border-gray-300 dark:bg-[#252830] dark:border-white/10 dark:text-white p-2 border outline-none focus:border-orange-500"
                                 required
                             />
-                            <button type="submit" className="bg-blue-600 text-white px-4 rounded-lg hover:bg-blue-700 font-bold">
+                            <button
+                                type="button"
+                                onClick={() => handleSearchImage('category', newCatName)}
+                                className="bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/30 px-3 rounded-lg font-bold transition-all flex items-center justify-center"
+                                title="İnternetten Görsel Bul"
+                            >
+                                🖼️
+                            </button>
+                            <button type="submit" className="bg-green-600 text-white px-4 rounded-lg hover:bg-green-700 font-bold">
                                 +
                             </button>
                         </div>
+                        {newCatImage && (
+                            <div className="flex items-center gap-3 bg-[#2a2e35] p-2 rounded-lg border border-white/10">
+                                <img src={newCatImage} alt="Seçilen Kategori" className="w-10 h-10 object-cover rounded-md" />
+                                <span className="text-gray-300 text-sm flex-1 truncate">Görsel eklendi</span>
+                                <button type="button" onClick={() => setNewCatImage('')} className="text-red-500 text-xs hover:underline font-bold px-2">Kaldır</button>
+                            </div>
+                        )}
                     </form>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-col gap-2">
                         {categories.map(c => (
-                            <span key={c.id} className="bg-gray-100 dark:bg-[#252830] text-gray-800 dark:text-gray-300 px-3 py-1 rounded-full text-sm font-medium border border-gray-200 dark:border-white/5">
-                                {c.name}
-                            </span>
+                            <div key={c.id}>
+                                {editingCategory?.id === c.id ? (
+                                    <form onSubmit={handleSaveCategory} className="flex flex-col gap-2 bg-[#2a2e35] p-3 rounded-xl border border-white/10">
+                                        <div className="flex gap-2">
+                                            <input type="text" value={editCatName} onChange={(e) => setEditCatName(e.target.value)} className="flex-1 rounded-lg border-gray-300 dark:bg-[#1e2126] dark:border-white/10 dark:text-white p-2 border outline-none text-sm" required />
+                                            <button type="button" onClick={() => handleSearchImage('editCategory', editCatName)} className="bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 p-2 rounded-lg transition-all" title="Görsel Bul">🖼️</button>
+                                        </div>
+                                        {editCatImage && (
+                                            <div className="flex items-center gap-2">
+                                                <img src={editCatImage} alt="Seçilen" className="w-8 h-8 object-cover rounded" />
+                                                <button type="button" onClick={() => setEditCatImage('')} className="text-red-500 text-xs hover:underline">Kaldır</button>
+                                            </div>
+                                        )}
+                                        <div className="flex gap-2">
+                                            <button type="submit" className="flex-1 bg-green-600 text-white py-1.5 rounded-lg text-sm font-bold">Kaydet</button>
+                                            <button type="button" onClick={() => setEditingCategory(null)} className="flex-1 bg-gray-600 text-white py-1.5 rounded-lg text-sm font-bold">İptal</button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <div className="flex items-center justify-between gap-2 bg-gray-100 dark:bg-[#252830] pl-2 pr-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/5 group transition-colors hover:border-orange-500/30">
+                                        <div className="flex items-center gap-2">
+                                            {c.image_url ? (
+                                                <img src={c.image_url} alt={c.name} className="w-8 h-8 rounded-lg object-cover" />
+                                            ) : (
+                                                <div className="w-8 h-8 rounded-lg bg-gray-300 dark:bg-white/10 flex items-center justify-center text-[10px]">📷</div>
+                                            )}
+                                            <span className="text-gray-800 dark:text-gray-300 text-sm font-medium">{c.name}</span>
+                                        </div>
+                                        <button onClick={() => { setEditingCategory(c); setEditCatName(c.name); setEditCatImage(c.image_url || ''); }} className="text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">✏️</button>
+                                    </div>
+                                )}
+                            </div>
                         ))}
                     </div>
                 </div>

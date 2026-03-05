@@ -37,7 +37,38 @@ const AdminOrders = () => {
         // Cache busting ekleyelim
         api.get(`/orders?_t=${new Date().getTime()}`).then(res => {
             const activeOrders = res.data.filter(o => o.status !== 'completed' && o.status !== 'cari' && o.status !== 'cancelled');
-            setOrders(activeOrders);
+
+            // Siparişleri müşteri adına / id'sine göre grupla
+            const groupedOrdersDict = {};
+            activeOrders.forEach(order => {
+                // Gruplama anahtarı: Müşteri adı varsa adı, yoksa 'Hızlı Satış' + Sipariş ID (gruplamasız)
+                const groupKey = (order.customer_name || order.customer_id) ? (order.customer_name || order.customer_id) : `quick_${order.id}`;
+
+                if (!groupedOrdersDict[groupKey]) {
+                    // İlk defa görüyorsak, yeni bir grup objesi oluştur
+                    groupedOrdersDict[groupKey] = {
+                        ...order,
+                        id: order.id, // Temel ID olarak ilkinin ID'sini koru
+                        order_ids: [order.id], // Birden fazla siparişi takip etmek için ID dizisi
+                        items: [...(order.items || [])],
+                        total_amount: parseFloat(order.total_amount || 0)
+                    };
+                } else {
+                    // Zaten bu müşterinin siparişi varsa, üzerine ekle
+                    groupedOrdersDict[groupKey].order_ids.push(order.id);
+                    groupedOrdersDict[groupKey].items = [
+                        ...groupedOrdersDict[groupKey].items,
+                        ...(order.items || [])
+                    ];
+                    groupedOrdersDict[groupKey].total_amount += parseFloat(order.total_amount || 0);
+                    // Virgüllü kısmı düzelt
+                    groupedOrdersDict[groupKey].total_amount = parseFloat(groupedOrdersDict[groupKey].total_amount.toFixed(2));
+                }
+            });
+
+            // Dictionary'i diziye çevirip state'e kaydet
+            const groupedActiveOrders = Object.values(groupedOrdersDict);
+            setOrders(groupedActiveOrders);
         });
     };
 
@@ -55,7 +86,7 @@ const AdminOrders = () => {
         // Müşteri kontrolü: Müşteri adı veya ID'si yoksa
         const customerName = order.customer_name;
         if (!order.customer_id && !customerName) {
-            showNotification(`⚠️ HATA: Bu sipariş bir müşteriye atanmamış! Veresiye için müşteri seçiniz.`, 'error');
+            showNotification(`⚠️ HATA: Bu sipariş bir müşteriye atanmamış! Cari işlem için müşteri seçiniz.`, 'error');
             return;
         }
 
@@ -63,10 +94,10 @@ const AdminOrders = () => {
             await api.post('/orders/mark-veresiye', { order_id: order.id });
             setSelectedOrderForPayment(null);
             fetchOrders(); // Refresh list to remove the order
-            showNotification('✅ Sipariş veresiye defterine başarıyla işlendi.');
+            showNotification('✅ Sipariş cari kilitlendi/işlendi.');
         } catch (error) {
             console.error(error);
-            showNotification('❌ Veresiye işlemi başarısız: ' + (error.response?.data?.error || error.message), 'error');
+            showNotification('❌ Cari işlemi başarısız: ' + (error.response?.data?.error || error.message), 'error');
         }
     };
 
@@ -248,24 +279,24 @@ const AdminOrders = () => {
                                     </button>
                                 </div>
                             ) : selectedOrderForPayment === order.id ? (
-                                <div className="grid grid-cols-2 gap-2 anim-fade-in">
+                                <div className="grid grid-cols-2 gap-3 anim-fade-in">
                                     <button
                                         onClick={() => handlePayment(order, 'cash')}
-                                        className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition-all flex flex-col items-center justify-center text-xs"
+                                        className="bg-green-600 hover:bg-green-700 text-white font-bold p-4 rounded-xl transition-all flex flex-col items-center justify-center text-lg shadow-md active:scale-95 gap-2"
                                     >
-                                        <span className="text-lg">💵</span> NAKİT
+                                        <span className="text-3xl">💵</span> NAKİT
                                     </button>
                                     <button
                                         onClick={() => handlePayment(order, 'credit_card')}
-                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all flex flex-col items-center justify-center text-xs"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold p-4 rounded-xl transition-all flex flex-col items-center justify-center text-lg shadow-md active:scale-95 gap-2"
                                     >
-                                        <span className="text-lg">💳</span> KART
+                                        <span className="text-3xl">💳</span> KART
                                     </button>
                                     <button
                                         onClick={() => handleVeresiyeClick(order)}
-                                        className="col-span-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
+                                        className="col-span-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold p-4 rounded-xl transition-all flex items-center justify-center gap-3 text-lg shadow-md active:scale-95"
                                     >
-                                        📒 VERESİYE
+                                        <span className="text-2xl">📒</span> CARİYE EKLE
                                     </button>
                                     <button
                                         onClick={() => setSelectedOrderForPayment(null)}

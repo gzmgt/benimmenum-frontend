@@ -25,6 +25,26 @@ export const SocketProvider = ({ children }) => {
             }
         });
 
+        // Intercept Print Jobs from Cloud for Native Printing (Android/iOS)
+        newSocket.on('print_job', async (job) => {
+            const { Capacitor } = await import('@capacitor/core');
+            if (Capacitor.isNativePlatform()) {
+                try {
+                    console.log('Native Print Job Received', job);
+                    const { printNativeTCP } = await import('../utils/nativePrinter');
+                    // We need to fetch printer IP/Port from backend or local storage.
+                    // For now, let's fetch it from the API
+                    const api = (await import('../api')).default;
+                    const res = await api.get('/settings/printer');
+                    const { ip, port } = res.data;
+
+                    await printNativeTCP(ip, port, job.data);
+                } catch (error) {
+                    console.error('Native printing failed:', error);
+                }
+            }
+        });
+
         setSocket(newSocket);
 
         return () => newSocket.close();

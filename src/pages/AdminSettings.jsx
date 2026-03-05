@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
+import { Capacitor } from '@capacitor/core';
+import { printNativeTCP } from '../utils/nativePrinter';
+import { useTheme } from '../context/ThemeContext';
 
 const AdminSettings = () => {
+    const { isDarkMode, toggleTheme } = useTheme();
     const [config, setConfig] = useState({ ip: '', port: 9100 });
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState(null);
@@ -22,8 +26,20 @@ const AdminSettings = () => {
     const handleTest = async () => {
         setLoading(true);
         try {
-            await api.post('/settings/printer/test', config);
-            showMsg('✅ Bağlantı Başarılı! Test çıktısı gönderildi.', 'success');
+            if (Capacitor.isNativePlatform()) {
+                // Generate simple ESC/POS for Test
+                const INIT = '\x1B\x40';
+                const ALIGN_CENTER = '\x1B\x61\x01';
+                const CUT = '\x1D\x56\x41\x00';
+                const testText = INIT + ALIGN_CENTER + 'TEST PRINT OK\n\n\n' + CUT;
+                const base64Data = btoa(testText);
+
+                await printNativeTCP(config.ip, config.port, base64Data);
+                showMsg('✅ Bağlantı Başarılı! Test çıktısı yazdırıldı (Native).', 'success');
+            } else {
+                await api.post('/settings/printer/test', config);
+                showMsg('✅ Bağlantı Başarılı! Test çıktısı gönderildi.', 'success');
+            }
         } catch (error) {
             console.error(error);
             showMsg('❌ Bağlantı Hatası: ' + (error.response?.data?.error || error.message), 'error');
@@ -38,9 +54,16 @@ const AdminSettings = () => {
     };
 
     return (
-        <div className="p-8 text-white max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold mb-8 flex items-center gap-3">
-                <span>⚙️</span> Ayarlar
+        <div className="p-8 text-black dark:text-white max-w-2xl mx-auto transition-colors">
+            <h2 className="text-3xl font-bold mb-8 flex items-center justify-between gap-3">
+                <span className="flex items-center gap-3">⚙️ Ayarlar</span>
+                <button
+                    onClick={toggleTheme}
+                    className="flex flex-col items-center justify-center p-3 rounded-2xl bg-gray-200 dark:bg-[#1e2126] border border-gray-300 dark:border-white/5 hover:bg-gray-300 dark:hover:bg-[#2a2e35] transition-all"
+                >
+                    <span className="text-2xl">{isDarkMode ? '☀️' : '🌙'}</span>
+                    <span className="text-xs font-bold mt-1 text-gray-700 dark:text-gray-300">{isDarkMode ? 'Açık Tema' : 'Koyu Tema'}</span>
+                </button>
             </h2>
 
             {message && (

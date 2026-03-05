@@ -142,7 +142,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
 
                     {filter !== 'all' && (
                         <button onClick={() => setFilter('all')} className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2">
-                            Filtreyi Kaldır ({filter === 'cash' ? 'Nakit' : filter === 'credit_card' ? 'Kart' : filter === 'cancelled' ? 'İptal' : 'Veresiye'}) ⓧ
+                            Filtreyi Kaldır ({filter === 'cash' ? 'Nakit' : filter === 'credit_card' ? 'Kart' : filter === 'cancelled' ? 'İptal' : 'Cari'}) ⓧ
                         </button>
                     )}
                 </div>
@@ -257,7 +257,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
                         </div>
                     </div>
 
-                    {/* Veresiye Satışlar */}
+                    {/* Cari Satışlar */}
                     <div
                         onClick={() => { setFilter('cari'); window.scrollTo({ top: 800, behavior: 'smooth' }); }}
                         className={`p-6 rounded-3xl relative overflow-hidden shadow-lg cursor-pointer transition-all ${filter === 'cari' ? 'ring-4 ring-white ring-offset-4 ring-offset-[#1e2126] scale-105' : 'opacity-80 hover:opacity-100'} bg-yellow-600 text-white shadow-yellow-600/20`}
@@ -270,7 +270,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
                             <div className="text-4xl font-bold mb-6">
                                 {data.summary.veresiye_sales ? Number(data.summary.veresiye_sales).toFixed(2) : '0.00'} ₺
                             </div>
-                            <div className="text-xs opacity-75 mb-4 text-center border-t border-white/10 pt-4">Sadece Veresiyeleri Gör</div>
+                            <div className="text-xs opacity-75 mb-4 text-center border-t border-white/10 pt-4">Sadece Cari Kayıtları Gör</div>
                         </div>
                     </div>
                 </div>
@@ -310,7 +310,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
                 <div className="p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center bg-gray-50 dark:bg-[#252830]">
                     <h3 className="font-bold text-gray-800 dark:text-white flex items-center gap-2 uppercase tracking-wider text-sm">
                         <span className="bg-orange-500 text-white p-1 rounded">📋</span>
-                        {filter === 'all' ? 'Tüm Siparişler' : filter === 'cash' ? 'Nakit Siparişler' : filter === 'credit_card' ? 'Kredi Kartı Siparişleri' : filter === 'cancelled' ? 'İptal Edilen Siparişler' : 'Veresiye Siparişleri'}
+                        {filter === 'all' ? 'Tüm Siparişler' : filter === 'cash' ? 'Nakit Siparişler' : filter === 'credit_card' ? 'Kredi Kartı Siparişleri' : filter === 'cancelled' ? 'İptal Edilen Siparişler' : 'Cari Hesap Aktarımları'}
                     </h3>
                     <span className="text-xs text-gray-400 font-bold">{filteredOrders.length} Kayıt Bulundu</span>
                 </div>
@@ -350,7 +350,7 @@ const AdminFinancials = ({ initialFilter = 'all' }) => {
                                         ) : order.status === 'cancelled' ? (
                                             <span className="text-sm font-medium text-red-600">❌ İptal</span>
                                         ) : (
-                                            <span className="text-sm font-medium text-yellow-600">📒 Veresiye</span>
+                                            <span className="text-sm font-medium text-yellow-600">📒 Cari Kayıt</span>
                                         )}
                                     </td>
                                     <td className="px-6 py-4 text-right">

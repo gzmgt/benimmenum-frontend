@@ -104,14 +104,9 @@ const Home = () => {
     const loadTableData = useCallback(() => {
         setIsLoading(true);
 
-        // Safety timeout: If API hangs, stop spinning after 5s
-        const timeout = setTimeout(() => {
-            setIsLoading(false);
-            console.warn("Table load timed out");
-        }, 5000);
-
+        // Sadece timeout temizlemek için dummy ref veya hiç kullanmayabiliriz
+        // Render.com'un uyanması 50 saniye sürebildiği için 5 saniyelik timeout'u kaldırdık.
         api.get('/tables').then(res => {
-            clearTimeout(timeout);
             // If no tables at all, stop spinner and show empty state (handled in render)
             if (res.data.length === 0) {
                 setTableInfo({ empty: true });
@@ -140,10 +135,15 @@ const Home = () => {
                 }
             }
         }).catch(err => {
-            clearTimeout(timeout);
             console.error("Tables Fetch Error:", err);
-            showNotification('❌ Masa verisi yüklenemedi.', 'error');
-            setIsLoading(false); // Stop spinner on error
+
+            // YENİ: Hata durumunda hemen "Masa Bulunamadı" yerine tekrar dene
+            if (!tableInfo) {
+                setTimeout(loadTableData, 2000); // 2 saniye sonra dene
+                console.warn('Bağlantı bekleniyor... Tekrar deneniyor');
+            } else {
+                setIsLoading(false); // Stop spinner on error only if we already have data
+            }
         });
 
         if (tableId) {
@@ -348,7 +348,7 @@ const Home = () => {
 
             setCart([]);
             // setShowVeresiyeModal(false); // Modal artık yok
-            showNotification(`✅ Veresiye olarak kaydedildi!`);
+            showNotification(`✅ Cariye Ekle olarak kaydedildi!`);
 
             // Eğer sipariş verildikten sonra masa boşalıyorsa (backend yapıyor),
             // Bizim de UI'da bir şey yapmamız gerekir mi?
@@ -360,7 +360,7 @@ const Home = () => {
             navigate('/');
         } catch (error) {
             console.error(error);
-            showNotification('❌ Veresiye hatası', 'error');
+            showNotification('❌ Cari İşlem hatası', 'error');
         }
     };
 
@@ -452,27 +452,29 @@ const Home = () => {
                 <div className="flex-1 p-8 overflow-y-auto space-y-10">
                     {/* AKTİF MÜŞTERİLER */}
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                        {activeCustomers.map(cust => (
+                        {activeCustomers.map(customer => (
                             <div
-                                key={cust.id}
-                                onClick={() => handleSelectCustomer(cust)}
-                                className="aspect-square bg-[#2a2e35] rounded-full border-4 border-transparent hover:border-orange-500 cursor-pointer relative group flex flex-col items-center justify-center transition-all active:scale-95 shadow-lg"
+                                key={customer.id}
+                                onClick={() => handleSelectCustomer(customer)}
+                                className="w-24 aspect-square bg-[#2a2e35] rounded-2xl border-2 border-transparent hover:border-orange-500 cursor-pointer relative group flex flex-col items-center justify-center transition-all active:scale-95 shadow-md"
                             >
-                                <div className="text-5xl mb-2">👤</div>
-                                <h3 className="text-xl font-bold text-white text-center px-4 truncate w-full">{cust.name}</h3>
+                                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-lg shadow-inner mb-2">
+                                    {customer.name.charAt(0).toUpperCase()}
+                                </div>
+                                <h3 className="text-sm font-bold text-white text-center px-2 truncate w-full">{customer.name}</h3>
                                 <div className="text-xs text-green-500 font-bold mt-1 uppercase tracking-wider">AÇIK HESAP</div>
 
                                 {/* Hover Actions */}
                                 <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2">
                                     <button
-                                        onClick={(e) => handleDeleteCustomer(e, cust.id)}
+                                        onClick={(e) => handleDeleteCustomer(e, customer.id)}
                                         className="bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 shadow-lg"
                                         title="Sil / Ayrıldı"
                                     >
                                         🗑️
                                     </button>
                                     <button
-                                        onClick={(e) => handleMoveToRemote(e, cust.id)}
+                                        onClick={(e) => handleMoveToRemote(e, customer.id)}
                                         className="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-purple-600 shadow-lg"
                                         title="Açık Hesap Olarak Kapat ve Taşı"
                                     >
@@ -536,7 +538,9 @@ const Home = () => {
                                     onClick={handleAddCustomer}
                                     className="w-full text-left p-4 bg-orange-600/10 hover:bg-orange-600/20 border border-orange-500/30 rounded-xl flex items-center gap-3 group transition-colors"
                                 >
-                                    <div className="w-10 h-10 rounded-full bg-orange-600 flex items-center justify-center text-white font-bold text-lg">+</div>
+                                    <div className="border-2 border-dashed border-gray-600 w-20 h-20 rounded-2xl flex flex-col items-center justify-center group-hover:border-orange-500 transition-colors bg-[#252830]">
+                                        <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-white font-bold text-base">+</div>
+                                    </div>
                                     <div>
                                         <div className="font-bold text-orange-400 group-hover:text-orange-300">Yeni Ekle: "{newCustomerName}"</div>
                                         <div className="text-xs text-gray-500">Rehbere kaydedilecek</div>
@@ -628,13 +632,66 @@ const Home = () => {
                 {/* Content */}
                 {viewMode === 'order' ? (
                     <>
-                        {/* Kategori Barı */}
-                        <div className="bg-[#252830] p-4 overflow-x-auto whitespace-nowrap border-b border-white/5 scrollbar-thin">
-                            <div className="flex space-x-3">
-                                <button onClick={() => setSelectedCategory(null)} className={`px-6 py-3 rounded-xl font-bold transition-all ${!selectedCategory ? 'bg-orange-600 text-white' : 'bg-[#2a2e35] text-gray-400'}`}>Tümü</button>
-                                {categories.map(cat => (
-                                    <button key={cat.id} onClick={() => setSelectedCategory(cat.id)} className={`px-6 py-3 rounded-xl font-bold transition-all ${selectedCategory === cat.id ? 'bg-orange-600 text-white' : 'bg-[#2a2e35] text-gray-400'}`}>{cat.name}</button>
-                                ))}
+                        {/* Kategori ve Ürün Alanı */}
+                        < div className="flex-1 bg-[#1a1d21] overflow-hidden flex flex-col">
+                            {/* Başlık ve Geri Butonu */}
+                            {selectedCategory && (
+                                <div className="bg-[#252830] p-4 text-white flex items-center gap-4 border-b border-white/5 shadow-sm">
+                                    <button
+                                        onClick={() => setSelectedCategory(null)}
+                                        className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition-all flex items-center gap-2"
+                                    >
+                                        <span>←</span> Geri Seçime Dön
+                                    </button>
+                                    <h2 className="text-xl font-bold">
+                                        {categories.find(c => c.id === selectedCategory)?.name || 'Kategori Seçimi'}
+                                    </h2>
+                                </div>
+                            )}
+
+                            {/* İçerik */}
+                            <div className="p-6 overflow-y-auto flex-1">
+                                {!selectedCategory ? (
+                                    /* 1. Aşama: Kategori Kartları (Tüm Kategoriler) */
+                                    <div>
+                                        <h3 className="text-gray-400 font-bold mb-4 uppercase tracking-wider text-sm">Menü Kategorileri</h3>
+                                        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                            {/* Tümü Seçeneği (Opsiyonel olarak kalabilir ya da kaldırılabilir) */}
+                                            {/* <button onClick={() => setSelectedCategory('all')} ... > Tümü </button> */}
+
+                                            {categories.map(cat => (
+                                                <button
+                                                    key={cat.id}
+                                                    onClick={() => setSelectedCategory(cat.id)}
+                                                    className="bg-[#2a2e35] hover:bg-[#32363e] active:scale-95 transition-all rounded-2xl p-6 border border-white/5 hover:border-orange-500/50 shadow-lg flex flex-col items-center justify-center gap-4 group aspect-square"
+                                                >
+                                                    <div className="w-20 h-20 bg-[#1e2126] rounded-full flex items-center justify-center text-5xl group-hover:scale-110 transition-transform">
+                                                        {cat.id === 1 ? '🍔' : cat.id === 2 ? '🍕' : cat.id === 3 ? '🥗' : cat.id === 4 ? '🍰' : '🍽️'}
+                                                    </div>
+                                                    <h3 className="text-xl font-bold text-white group-hover:text-orange-400 transition-colors text-center leading-tight">
+                                                        {cat.name}
+                                                    </h3>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    /* 2. Aşama: Seçilen Kategorinin Ürünleri (Eski grid yapısı) */
+                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                                        {filteredProducts.map(product => (
+                                            <div key={product.id} onClick={() => addToCart(product)} className="bg-[#2a2e35] rounded-2xl p-4 cursor-pointer hover:bg-[#32363e] active:scale-95 transition-all text-center border border-white/5 hover:border-orange-500/50 relative overflow-hidden group shadow-lg">
+                                                <div className="w-full aspect-square bg-[#1e2126] rounded-xl mb-4 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform">🍽️</div>
+                                                <h3 className="font-bold text-gray-200 text-lg leading-tight">{product.name}</h3>
+                                                <p className="text-orange-500 font-bold text-xl mt-2">{product.price} ₺</p>
+                                            </div>
+                                        ))}
+                                        {filteredProducts.length === 0 && (
+                                            <div className="col-span-full text-center py-12 text-gray-500 bg-[#1e2126] rounded-xl border border-white/5">
+                                                Bu kategoride ürün bulunmamaktadır.
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -647,20 +704,20 @@ const Home = () => {
                                             💸
                                         </div>
                                         <h3 className="text-2xl font-bold text-white mb-2">Tahsilat Yöntemi</h3>
-                                        <p className="text-gray-400 mb-6">Bu veresiye borcu nasıl ödendi?</p>
+                                        <p className="text-gray-400 mb-6">Bu cari hesap borcu nasıl ödendi?</p>
 
-                                        <div className="grid grid-cols-2 gap-3 mb-4">
+                                        <div className="grid grid-cols-2 gap-4 mb-4">
                                             <button
                                                 onClick={() => handleConfirmCollect('cash')}
-                                                className="bg-green-600 hover:bg-green-700 text-white p-4 rounded-xl font-bold text-lg flex flex-col items-center gap-2 transition-transform active:scale-95"
+                                                className="bg-green-600 hover:bg-green-700 text-white p-6 rounded-2xl font-bold text-2xl flex flex-col items-center gap-3 transition-transform active:scale-95 shadow-xl"
                                             >
-                                                <span>💵</span> Nakit
+                                                <span className="text-4xl">💵</span> Nakit
                                             </button>
                                             <button
                                                 onClick={() => handleConfirmCollect('credit_card')}
-                                                className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-xl font-bold text-lg flex flex-col items-center gap-2 transition-transform active:scale-95"
+                                                className="bg-blue-600 hover:bg-blue-700 text-white p-6 rounded-2xl font-bold text-2xl flex flex-col items-center gap-3 transition-transform active:scale-95 shadow-xl"
                                             >
-                                                <span>💳</span> Kart
+                                                <span className="text-4xl">💳</span> Kart
                                             </button>
                                         </div>
                                         <button
@@ -910,7 +967,7 @@ const Home = () => {
                                 disabled={cart.length === 0}
                                 className="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-5 rounded-2xl shadow-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                📒 Veresiye
+                                📒 Cariye Ekle
                             </button>
                         )}
                     </div>
