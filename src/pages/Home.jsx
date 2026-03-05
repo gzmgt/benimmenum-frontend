@@ -17,7 +17,7 @@ const Home = () => {
     const [customers, setCustomers] = useState([]);
     const [isLoading, setIsLoading] = useState(true); // Explicit loading state
     const [selectedCustomer, setSelectedCustomer] = useState(null); // Seçili müşteri (null ise liste görünür)
-    const [viewMode, setViewMode] = useState('order'); // 'order' veya 'history' (seçili müşteri için)
+    const [tab, setTab] = useState('menu'); // 'menu' veya 'history' (seçili müşteri için)
 
     // Yeni Müşteri State
     const [isAddingCustomer, setIsAddingCustomer] = useState(false);
@@ -208,7 +208,7 @@ const Home = () => {
     const handleSelectCustomer = (customer) => {
         setSelectedCustomer(customer);
         setCart([]);
-        setViewMode('order');
+        setTab('menu');
         loadCustomerHistory(customer.id);
     };
 
@@ -292,7 +292,13 @@ const Home = () => {
 
         try {
             await api.post('/orders', {
-                items: cart,
+                items: cart.map(item => ({
+                    product_id: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? null : item.product_id,
+                    custom_name: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? item.name : null,
+                    name: item.name,
+                    price: item.price,
+                    quantity: item.quantity
+                })),
                 total_amount,
                 table_id: tableId,
                 customer_id: selectedCustomer.id,
@@ -334,7 +340,13 @@ const Home = () => {
         try {
             // 1. Önce siparişi mevcut masa üzerine 'pending' olarak oluştur (Böylece mutfak fişi çıkar vs.)
             const res = await api.post('/orders', {
-                items: cart,
+                items: cart.map(item => ({
+                    product_id: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? null : item.product_id,
+                    custom_name: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? item.name : null,
+                    name: item.name,
+                    price: item.price,
+                    quantity: item.quantity
+                })),
                 total_amount,
                 table_id: tableId, // Mevcut masa
                 customer_id: selectedCustomer ? selectedCustomer.id : null,
@@ -428,16 +440,16 @@ const Home = () => {
         const activeCustomers = customers.filter(c => c.status === 'active');
 
         return (
-            <div className="h-full w-full flex flex-col relative overflow-hidden bg-[#1a1d21]">
+            <div className="h-full w-full flex flex-col relative overflow-hidden bg-gray-50 dark:bg-[#1a1d21] transition-colors duration-300">
                 {notification && (
                     <div className="fixed top-4 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-xl z-50 animate-bounce font-bold shadow-lg">
                         {notification.message}
                     </div>
                 )}
 
-                <div className="bg-[#1e2126] p-6 border-b border-white/5 flex justify-between items-center shadow-md z-10 sticky top-0">
+                <div className="bg-white dark:bg-[#1e2126] p-4 lg:p-6 border-b border-gray-200 dark:border-white/5 flex justify-between items-center shadow-sm dark:shadow-md z-10 sticky top-0 transition-colors duration-300">
                     <div className="flex items-center gap-4">
-                        <h1 className="text-3xl font-bold text-white border-l-4 border-orange-500 pl-4">Aktif Müşteriler</h1>
+                        <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white border-l-4 border-orange-500 pl-4 uppercase">Müşteriler</h1>
                     </div>
                     <div>
                         <button
@@ -449,20 +461,20 @@ const Home = () => {
                     </div>
                 </div>
 
-                <div className="flex-1 p-8 overflow-y-auto space-y-10">
+                <div className="flex-1 p-4 lg:p-8 overflow-y-auto space-y-6 lg:space-y-10">
                     {/* AKTİF MÜŞTERİLER */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 xxl:grid-cols-10 gap-3">
                         {activeCustomers.map(customer => (
                             <div
                                 key={customer.id}
                                 onClick={() => handleSelectCustomer(customer)}
-                                className="w-24 aspect-square bg-[#2a2e35] rounded-2xl border-2 border-transparent hover:border-orange-500 cursor-pointer relative group flex flex-col items-center justify-center transition-all active:scale-95 shadow-md"
+                                className="aspect-square bg-white dark:bg-[#2a2e35] rounded-xl border border-gray-200 dark:border-transparent hover:border-orange-500 shadow-sm dark:shadow-md cursor-pointer relative group flex flex-col items-center justify-center transition-all active:scale-95"
                             >
-                                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-lg shadow-inner mb-2">
+                                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold text-base shadow-lg mb-1">
                                     {customer.name.charAt(0).toUpperCase()}
                                 </div>
-                                <h3 className="text-sm font-bold text-white text-center px-2 truncate w-full">{customer.name}</h3>
-                                <div className="text-xs text-green-500 font-bold mt-1 uppercase tracking-wider">AÇIK HESAP</div>
+                                <h3 className="text-[11px] font-bold text-gray-700 dark:text-white text-center px-1 truncate w-full">{customer.name}</h3>
+                                <div className="text-[9px] text-green-600 dark:text-green-500 font-black mt-0.5 uppercase tracking-tighter">AÇIK HESAP</div>
 
                                 {/* Hover Actions */}
                                 <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2">
@@ -599,97 +611,101 @@ const Home = () => {
 
             {/* SOL PANEL (Menü ve Geçmiş) */}
             <div className="flex-1 flex flex-col h-full bg-[#1e2126] rounded-xl border border-white/5 shadow-xl overflow-hidden">
-                {/* Header */}
-                <div className="bg-[#252830] p-4 text-white flex justify-between items-center border-b border-white/5">
-                    <div className="flex items-center gap-4">
-                        <button onClick={() => setSelectedCustomer(null)} className="text-gray-400 hover:text-white flex items-center gap-2 text-lg font-medium transition-colors bg-[#2a2e35] px-4 py-2 rounded-lg">
-                            <span>←</span> Listeye Dön
-                        </button>
-                        <div className="flex items-center gap-3 border-l border-white/10 pl-4">
-                            <span className="text-3xl">👤</span>
+                {/* HEADER */}
+                <header className="bg-white dark:bg-[#1a1d21] border-b border-gray-200 dark:border-white/5 p-4 sticky top-0 z-40 backdrop-blur-md bg-opacity-90">
+                    <div className="max-w-[1600px] mx-auto flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <button onClick={() => navigate('/')} className="w-12 h-12 flex items-center justify-center rounded-2xl bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 transition-colors text-2xl">
+                                👈
+                            </button>
                             <div>
-                                <h1 className="text-xl font-bold text-white">{selectedCustomer.name}</h1>
+                                <h1 className="text-2xl font-black text-gray-800 dark:text-white uppercase tracking-tight">{selectedCustomer.name}</h1>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <span className={`w-2 h-2 rounded-full ${tableInfo?.status === 'occupied' ? 'bg-orange-500' : 'bg-green-500'}`}></span>
+                                    <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">{tableInfo?.name}</span>
+                                </div>
                             </div>
                         </div>
+                        {/* View Switcher */}
+                        <div className="flex gap-2 p-1 bg-gray-100 dark:bg-black/20 rounded-2xl border border-gray-200 dark:border-white/5">
+                            <button
+                                onClick={() => setTab('menu')}
+                                className={`px-8 py-3 rounded-xl font-black text-sm uppercase tracking-widest transition-all ${tab === 'menu' ? 'bg-orange-500 text-white shadow-lg' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white'}`}
+                            >
+                                Menü
+                            </button>
+                            <button
+                                onClick={() => setTab('history')}
+                                className={`px-8 py-3 rounded-xl font-black text-sm uppercase tracking-widest transition-all ${tab === 'history' ? 'bg-orange-500 text-white shadow-lg' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white'}`}
+                            >
+                                Geçmiş ({customerHistory.length})
+                            </button>
+                        </div>
                     </div>
-                    {/* View Switcher */}
-                    <div className="flex bg-[#1a1d21] p-1 rounded-lg">
-                        <button
-                            onClick={() => setViewMode('order')}
-                            className={`px-6 py-2 rounded-md font-bold transition-all ${viewMode === 'order' ? 'bg-orange-600 text-white' : 'text-gray-400 hover:text-white'}`}
-                        >
-                            Menü
-                        </button>
-                        <button
-                            onClick={() => setViewMode('history')}
-                            className={`px-6 py-2 rounded-md font-bold transition-all ${viewMode === 'history' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}
-                        >
-                            Geçmiş
-                        </button>
-                    </div>
-                </div>
+                </header>
 
                 {/* Content */}
-                {viewMode === 'order' ? (
+                {tab === 'menu' ? (
                     <>
                         {/* Kategori ve Ürün Alanı */}
-                        < div className="flex-1 bg-[#1a1d21] overflow-hidden flex flex-col">
-                            {/* Başlık ve Geri Butonu */}
-                            {selectedCategory && (
-                                <div className="bg-[#252830] p-4 text-white flex items-center gap-4 border-b border-white/5 shadow-sm">
+                        {/* 3-Column POS Layout */}
+                        <div className="flex-1 flex overflow-hidden">
+                            {/* 1. KATEGORİLER (SOL) */}
+                            <div className="w-[20%] bg-white dark:bg-[#1e2126] border-r border-gray-200 dark:border-white/5 flex flex-col">
+                                <div className="p-4 border-b border-gray-100 dark:border-white/5 bg-gray-50 dark:bg-[#252830]">
+                                    <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Kategoriler</h3>
+                                </div>
+                                <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                                     <button
                                         onClick={() => setSelectedCategory(null)}
-                                        className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition-all flex items-center gap-2"
+                                        className={`w-full py-4 rounded-2xl text-center font-black text-xs transition-all shadow-sm ${!selectedCategory ? 'bg-orange-500 text-white shadow-orange-500/30' : 'bg-gray-50 dark:bg-[#2a2e35] text-gray-500 dark:text-gray-400 hover:bg-orange-500/10'}`}
                                     >
-                                        <span>←</span> Geri Seçime Dön
+                                        HEPSİ
                                     </button>
-                                    <h2 className="text-xl font-bold">
-                                        {categories.find(c => c.id === selectedCategory)?.name || 'Kategori Seçimi'}
-                                    </h2>
+                                    {categories.map(cat => (
+                                        <button
+                                            key={cat.id}
+                                            onClick={() => setSelectedCategory(cat.id)}
+                                            className={`w-full py-5 rounded-2xl text-center font-black text-xs transition-all shadow-sm flex flex-col items-center gap-2 group ${selectedCategory === cat.id ? 'bg-orange-500 text-white shadow-orange-500/30' : 'bg-gray-50 dark:bg-[#2a2e35] text-gray-500 dark:text-gray-400 hover:bg-orange-500/10'}`}
+                                        >
+                                            <div className="w-12 h-12 rounded-xl overflow-hidden bg-white/10 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                                                {cat.image_url ? (
+                                                    <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <span>{cat.id === 1 ? '🍔' : cat.id === 2 ? '🍕' : cat.id === 3 ? '🥗' : cat.id === 4 ? '🍰' : '🍽️'}</span>
+                                                )}
+                                            </div>
+                                            <span className="leading-tight px-1">{cat.name}</span>
+                                        </button>
+                                    ))}
                                 </div>
-                            )}
+                            </div>
 
-                            {/* İçerik */}
-                            <div className="p-6 overflow-y-auto flex-1">
-                                {!selectedCategory ? (
-                                    /* 1. Aşama: Kategori Kartları (Tüm Kategoriler) */
-                                    <div>
-                                        <h3 className="text-gray-400 font-bold mb-4 uppercase tracking-wider text-sm">Menü Kategorileri</h3>
-                                        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                            {/* Tümü Seçeneği (Opsiyonel olarak kalabilir ya da kaldırılabilir) */}
-                                            {/* <button onClick={() => setSelectedCategory('all')} ... > Tümü </button> */}
-
-                                            {categories.map(cat => (
-                                                <button
-                                                    key={cat.id}
-                                                    onClick={() => setSelectedCategory(cat.id)}
-                                                    className="bg-[#2a2e35] hover:bg-[#32363e] active:scale-95 transition-all rounded-2xl p-6 border border-white/5 hover:border-orange-500/50 shadow-lg flex flex-col items-center justify-center gap-4 group aspect-square"
-                                                >
-                                                    <div className="w-20 h-20 bg-[#1e2126] rounded-full flex items-center justify-center text-5xl group-hover:scale-110 transition-transform">
-                                                        {cat.id === 1 ? '🍔' : cat.id === 2 ? '🍕' : cat.id === 3 ? '🥗' : cat.id === 4 ? '🍰' : '🍽️'}
-                                                    </div>
-                                                    <h3 className="text-xl font-bold text-white group-hover:text-orange-400 transition-colors text-center leading-tight">
-                                                        {cat.name}
-                                                    </h3>
-                                                </button>
-                                            ))}
+                            {/* 2. ÜRÜNLER (ORTA) */}
+                            <div className="flex-1 bg-gray-100 dark:bg-[#1a1d21] overflow-y-auto p-6 custom-scrollbar content-start grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                {filteredProducts.map(product => (
+                                    <div
+                                        key={product.id}
+                                        onClick={() => addToCart(product)}
+                                        className="bg-white dark:bg-[#2a2e35] rounded-3xl p-4 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#32363e] active:scale-95 transition-all text-center border border-gray-100 dark:border-white/5 hover:border-orange-500/50 relative overflow-hidden group shadow-lg h-fit"
+                                    >
+                                        <div className="w-full aspect-square bg-gray-100 dark:bg-[#1e2126] rounded-2xl mb-4 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform overflow-hidden relative border border-gray-200 dark:border-white/5">
+                                            {product.image_url ? (
+                                                <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <span>🍽️</span>
+                                            )}
+                                        </div>
+                                        <h3 className="font-black text-gray-800 dark:text-gray-200 text-base leading-tight truncate uppercase">{product.name}</h3>
+                                        <div className="mt-3 flex items-center justify-center">
+                                            <span className="bg-orange-500/10 text-orange-600 dark:text-orange-500 px-4 py-1.5 rounded-full font-black text-lg">{product.price} ₺</span>
                                         </div>
                                     </div>
-                                ) : (
-                                    /* 2. Aşama: Seçilen Kategorinin Ürünleri (Eski grid yapısı) */
-                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                                        {filteredProducts.map(product => (
-                                            <div key={product.id} onClick={() => addToCart(product)} className="bg-[#2a2e35] rounded-2xl p-4 cursor-pointer hover:bg-[#32363e] active:scale-95 transition-all text-center border border-white/5 hover:border-orange-500/50 relative overflow-hidden group shadow-lg">
-                                                <div className="w-full aspect-square bg-[#1e2126] rounded-xl mb-4 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform">🍽️</div>
-                                                <h3 className="font-bold text-gray-200 text-lg leading-tight">{product.name}</h3>
-                                                <p className="text-orange-500 font-bold text-xl mt-2">{product.price} ₺</p>
-                                            </div>
-                                        ))}
-                                        {filteredProducts.length === 0 && (
-                                            <div className="col-span-full text-center py-12 text-gray-500 bg-[#1e2126] rounded-xl border border-white/5">
-                                                Bu kategoride ürün bulunmamaktadır.
-                                            </div>
-                                        )}
+                                ))}
+                                {filteredProducts.length === 0 && (
+                                    <div className="col-span-full text-center py-32 text-gray-500 bg-white dark:bg-[#1e2126] rounded-[40px] border border-gray-200 dark:border-white/5 shadow-inner">
+                                        <span className="text-6xl block mb-4 opacity-20">🍽️</span>
+                                        <p className="font-black uppercase tracking-widest opacity-40">Bu kategoride ürün bulunmamaktadır.</p>
                                     </div>
                                 )}
                             </div>
@@ -730,23 +746,10 @@ const Home = () => {
                                 </div>
                             </div>
                         )}
-
-                        {/* Ürünler */}
-                        <div className="p-6 overflow-y-auto flex-1 bg-[#1a1d21]">
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                                {filteredProducts.map(product => (
-                                    <div key={product.id} onClick={() => addToCart(product)} className="bg-[#2a2e35] rounded-2xl p-4 cursor-pointer hover:bg-[#32363e] active:scale-95 transition-all text-center border border-white/5 hover:border-orange-500/50 relative overflow-hidden group shadow-lg">
-                                        <div className="w-full aspect-square bg-[#1e2126] rounded-xl mb-4 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform">🍽️</div>
-                                        <h3 className="font-bold text-gray-200 text-lg leading-tight">{product.name}</h3>
-                                        <p className="text-orange-500 font-bold text-xl mt-2">{product.price} ₺</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
                     </>
                 ) : (
                     /* GEÇMİŞ */
-                    <div className="p-8 overflow-y-auto flex-1 text-white bg-[#1a1d21]">
+                    <div className="p-8 overflow-y-auto flex-1 text-gray-800 dark:text-white bg-white dark:bg-[#1a1d21] rounded-3xl border border-gray-200 dark:border-white/5">
 
                         <div className="flex justify-between items-center mb-6">
                             <h2 className="text-2xl font-bold">Sipariş Geçmişi</h2>
@@ -828,12 +831,12 @@ const Home = () => {
                                         </div>
                                         <div className="space-y-2 pl-10">
                                             {order.items.map((item, i) => (
-                                                <div key={i} className="flex justify-between items-center hover:bg-white/5 p-2 rounded">
+                                                <div key={i} className="flex justify-between items-center hover:bg-gray-100 dark:hover:bg-white/5 p-2 rounded transition-colors">
                                                     <div className="flex flex-col">
-                                                        <span>{item.name} <span className="text-gray-500 text-sm">x{item.quantity}</span></span>
-                                                        {item.note && <span className="text-xs text-orange-400 italic">📝 {item.note}</span>}
+                                                        <span className="text-gray-800 dark:text-gray-200">{item.name} <span className="text-gray-500 text-sm">x{item.quantity}</span></span>
+                                                        {item.note && <span className="text-xs text-orange-600 dark:text-orange-400 italic font-bold">📝 {item.note}</span>}
                                                     </div>
-                                                    <span className="text-gray-300">{item.quantity * item.price} ₺</span>
+                                                    <span className="text-gray-600 dark:text-gray-300 font-bold">{item.quantity * item.price} ₺</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -847,36 +850,54 @@ const Home = () => {
             </div >
 
             {/* SAĞ PANEL (SEPET) - Sabit Genişlik (w-96) */}
-            < div className="w-96 shrink-0 bg-[#2a2e35] rounded-xl border border-white/5 shadow-2xl flex flex-col z-30 overflow-hidden" >
-                <div className="p-5 border-b border-white/5 bg-[#252830]">
-                    <h2 className="text-2xl font-bold text-white flex items-center gap-3"><span>🛒</span> Sipariş Özeti</h2>
-                    <div className="text-sm text-gray-400 mt-1 flex justify-between">
+            < div className="w-96 shrink-0 bg-white dark:bg-[#2a2e35] rounded-[32px] border border-gray-200 dark:border-white/5 shadow-2xl flex flex-col z-30 overflow-hidden" >
+                <div className="p-6 border-b border-gray-100 dark:border-white/5 bg-gray-50 dark:bg-[#252830]">
+                    <h2 className="text-2xl font-black text-gray-800 dark:text-white flex items-center gap-3"><span>🛒</span> Sipariş Özeti</h2>
+                    <div className="text-sm text-gray-500 dark:text-gray-400 mt-2 flex justify-between font-bold">
                         <span>{selectedCustomer.name}</span>
-                        <span>{viewMode === 'order' ? 'Yeni Ekleme' : 'Görüntüleme'}</span>
+                        <span className="bg-orange-500/10 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg">{tab === 'menu' ? 'YENİ SİPARİŞ' : 'GÖRÜNTÜLEME'}</span>
                     </div>
+                    {tab === 'menu' && (
+                        <button
+                            onClick={() => {
+                                const name = window.prompt("Özel Ürün Adı:");
+                                const price = window.prompt("Fiyat (TL):");
+                                if (name && price) {
+                                    addToCart({
+                                        id: `custom_${Date.now()}`,
+                                        name: name,
+                                        price: parseFloat(price) || 0
+                                    });
+                                }
+                            }}
+                            className="w-full mt-4 py-3 bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-95"
+                        >
+                            <span>✨</span> Özel Ürün Ekle
+                        </button>
+                    )}
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#2a2e35]">
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50 dark:bg-[#2a2e35]">
                     {cart.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full text-gray-500 opacity-60">
+                        <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 opacity-60">
                             <span className="text-6xl mb-4">🛒</span>
                             <p className="text-lg font-medium">Sepet boş</p>
                         </div>
                     ) : (
                         cart.map((item, idx) => (
-                            <div key={idx} className="flex justify-between items-center p-4 bg-[#1e2126] rounded-xl border border-white/5 shadow-sm hover:border-white/10 transition-colors group">
+                            <div key={idx} className="flex justify-between items-center p-4 bg-white dark:bg-[#1e2126] rounded-2xl border border-gray-200 dark:border-white/5 shadow-sm hover:border-gray-300 dark:hover:border-white/10 transition-colors group">
                                 <div className="flex-1 cursor-pointer" onClick={() => setEditingItem({ ...item, idx })}>
-                                    <div className="font-bold text-white flex items-center gap-2">
+                                    <div className="font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                         {item.name}
-                                        {item.note && <span className="text-xs bg-blue-500/20 text-blue-400 px-1 rounded">📝</span>}
+                                        {item.note && <span className="text-xs bg-blue-500/10 text-blue-600 dark:text-blue-400 px-1 rounded">📝</span>}
                                     </div>
-                                    <div className="text-orange-400 text-sm">{item.price} ₺</div>
-                                    {item.note && <div className="text-xs text-gray-400 mt-1 italic">"{item.note}"</div>}
+                                    <div className="text-orange-600 dark:text-orange-400 text-sm font-bold">{item.price} ₺</div>
+                                    {item.note && <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 italic">"{item.note}"</div>}
                                 </div>
-                                <div className="flex items-center gap-3 bg-[#2a2e35] p-1 rounded-lg">
-                                    <button onClick={() => item.quantity > 1 ? setCart(prev => prev.map((i, index) => index === idx ? { ...i, quantity: i.quantity - 1 } : i)) : removeFromCart(idx)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#32363e] text-white hover:bg-red-500/20">-</button>
-                                    <span className="font-bold text-white w-6 text-center">{item.quantity}</span>
-                                    <button onClick={() => setCart(prev => prev.map((i, index) => index === idx ? { ...i, quantity: i.quantity + 1 } : i))} className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#32363e] text-white hover:bg-green-500/20">+</button>
+                                <div className="flex items-center gap-3 bg-gray-100 dark:bg-[#2a2e35] p-1 rounded-xl">
+                                    <button onClick={() => item.quantity > 1 ? setCart(prev => prev.map((i, index) => index === idx ? { ...i, quantity: i.quantity - 1 } : i)) : removeFromCart(idx)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-white dark:bg-[#32363e] text-gray-700 dark:text-white hover:bg-red-500/20 border border-gray-200 dark:border-transparent">-</button>
+                                    <span className="font-bold text-gray-800 dark:text-white w-6 text-center">{item.quantity}</span>
+                                    <button onClick={() => setCart(prev => prev.map((i, index) => index === idx ? { ...i, quantity: i.quantity + 1 } : i))} className="w-8 h-8 flex items-center justify-center rounded-lg bg-white dark:bg-[#32363e] text-gray-700 dark:text-white hover:bg-green-500/20 border border-gray-200 dark:border-transparent">+</button>
                                 </div>
                             </div>
                         ))
@@ -886,16 +907,15 @@ const Home = () => {
                 {/* Edit Modal */}
                 {
                     editingItem && (
-                        <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
-                            <div className="bg-[#252830] w-full max-w-sm rounded-2xl p-6 border border-white/10 shadow-2xl">
-                                <h3 className="text-xl font-bold text-white mb-4">{editingItem.name} - Not Ekle</h3>
-
-                                <div className="space-y-4">
+                        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                            <div className="bg-white dark:bg-[#252830] w-full max-w-sm rounded-[32px] p-8 border border-gray-200 dark:border-white/10 shadow-2xl">
+                                <h3 className="text-2xl font-black text-gray-800 dark:text-white mb-6 uppercase tracking-tight">{editingItem.name}</h3>
+                                <div className="space-y-6">
                                     <div>
-                                        <label className="block text-gray-400 text-sm mb-2">Sipariş Notu</label>
+                                        <label className="block text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-widest mb-2 ml-1">Sipariş Notu</label>
                                         <input
                                             type="text"
-                                            className="w-full bg-[#1a1d21] text-white p-3 rounded-lg border border-white/10 focus:border-orange-500 outline-none"
+                                            className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-4 rounded-2xl border border-gray-200 dark:border-white/10 focus:border-orange-500 outline-none font-bold"
                                             placeholder="Örn: Bol Soslu"
                                             value={editingItem.note || ''}
                                             onChange={e => setEditingItem(prev => ({ ...prev, note: e.target.value }))}
@@ -903,31 +923,27 @@ const Home = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-gray-400 text-sm mb-2">Ekstra Fiyat (TL)</label>
+                                        <label className="block text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-widest mb-2 ml-1">Ekstra Fiyat (TL)</label>
                                         <input
                                             type="number"
-                                            className="w-full bg-[#1a1d21] text-white p-3 rounded-lg border border-white/10 focus:border-orange-500 outline-none"
+                                            className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-4 rounded-2xl border border-gray-200 dark:border-white/10 focus:border-orange-500 outline-none font-bold"
                                             placeholder="0"
                                             value={editingItem.extraPrice || ''}
                                             onChange={e => setEditingItem(prev => ({ ...prev, extraPrice: e.target.value }))}
                                         />
-                                        <p className="text-xs text-gray-500 mt-1">Bu tutar birim fiyata eklenir.</p>
+                                        <p className="text-xs text-gray-500 mt-2">Bu tutar birim fiyata eklenir.</p>
                                     </div>
                                 </div>
-
-                                <div className="flex gap-3 mt-6">
-                                    <button onClick={() => setEditingItem(null)} className="flex-1 py-3 bg-gray-700 rounded-xl text-white font-bold hover:bg-gray-600">İptal</button>
+                                <div className="flex gap-4 mt-10">
+                                    <button onClick={() => setEditingItem(null)} className="flex-1 py-4 bg-gray-200 dark:bg-gray-700 rounded-2xl text-gray-700 dark:text-white font-black uppercase tracking-widest text-sm hover:bg-gray-300 dark:hover:bg-gray-600 transition-all">İptal</button>
                                     <button onClick={() => {
                                         setCart(prev => prev.map((item, index) => {
                                             if (index === editingItem.idx) {
                                                 const extra = parseFloat(editingItem.extraPrice) || 0;
-
-                                                // Notu formatla: "Normal Not (+20 TL)"
                                                 let finalNote = editingItem.note || '';
                                                 if (extra > 0) {
                                                     finalNote = finalNote ? `${finalNote} (+${extra} TL)` : `(+${extra} TL)`;
                                                 }
-
                                                 return {
                                                     ...item,
                                                     note: finalNote,
@@ -939,17 +955,17 @@ const Home = () => {
                                             return item;
                                         }));
                                         setEditingItem(null);
-                                    }} className="flex-1 py-3 bg-orange-600 rounded-xl text-white font-bold hover:bg-orange-700">Kaydet</button>
+                                    }} className="flex-1 py-4 bg-orange-600 rounded-2xl text-white font-black uppercase tracking-widest text-sm hover:bg-orange-700 transition-all shadow-xl shadow-orange-600/30">Kaydet</button>
                                 </div>
                             </div>
                         </div>
                     )
                 }
 
-                <div className="p-6 bg-[#252830] border-t border-white/5">
-                    <div className="flex justify-between items-end mb-6">
-                        <span className="text-gray-400 font-bold mb-1">Toplam</span>
-                        <span className="text-4xl font-extrabold text-orange-500">{cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)} <span className="text-lg">₺</span></span>
+                <div className="p-8 bg-gray-100 dark:bg-[#252830] border-t border-gray-200 dark:border-white/5">
+                    <div className="flex justify-between items-end mb-8">
+                        <span className="text-gray-500 dark:text-gray-400 font-bold mb-1 uppercase tracking-widest text-xs">Toplam Tutar</span>
+                        <span className="text-5xl font-black text-orange-600 dark:text-orange-500">{cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)} <span className="text-xl">₺</span></span>
                     </div>
                     {/* Normal Payment / Order Buttons */}
                     <div className="grid grid-cols-2 gap-3">

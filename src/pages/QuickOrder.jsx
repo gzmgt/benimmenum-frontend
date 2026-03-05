@@ -164,7 +164,13 @@ const QuickOrder = () => {
 
         try {
             const res = await api.post('/orders', {
-                items: cart,
+                items: cart.map(item => ({
+                    product_id: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? null : item.product_id,
+                    custom_name: typeof item.product_id === 'string' && item.product_id.startsWith('custom_') ? item.name : null,
+                    name: item.name,
+                    price: item.price,
+                    quantity: item.quantity
+                })),
                 total_amount: total,
                 table_id: selectedCustomer?.table_id || 1,
                 customer_id: finalCustomerId,
@@ -237,9 +243,9 @@ const QuickOrder = () => {
             )}
 
             {/* 1. SÜTUN: KATEGORİLER (15%) */}
-            <div className="w-[15%] flex flex-col bg-[#1e2126] rounded-xl overflow-hidden border border-white/5">
-                <div className="p-3 border-b border-white/5 bg-[#252830]">
-                    <h3 className="text-gray-400 text-xs font-bold uppercase text-center">Kategoriler</h3>
+            <div className="w-[15%] flex flex-col bg-white dark:bg-[#1e2126] rounded-xl overflow-hidden border border-gray-200 dark:border-white/5">
+                <div className="p-3 border-b border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#252830]">
+                    <h3 className="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase text-center">Kategoriler</h3>
                 </div>
                 <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin">
                     {categories.map(cat => (
@@ -248,7 +254,7 @@ const QuickOrder = () => {
                             onClick={() => setActiveCategory(cat.id)}
                             className={`w-full px-2 py-4 rounded-xl text-center transition-colors font-bold text-sm lg:text-base ${activeCategory === cat.id
                                 ? 'bg-orange-500 text-white shadow-lg'
-                                : 'bg-[#2a2e35] text-gray-300 hover:bg-[#32363e]'
+                                : 'bg-gray-100 dark:bg-[#2a2e35] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#32363e]'
                                 }`}
                         >
                             {cat.name}
@@ -258,13 +264,13 @@ const QuickOrder = () => {
             </div>
 
             {/* 2. SÜTUN: ÜRÜNLER (70%) */}
-            <div className="w-[70%] flex flex-col bg-[#1e2126] rounded-xl overflow-hidden border border-white/5">
-                <div className="p-4 border-b border-white/5 bg-[#252830] flex justify-between items-center">
-                    <h3 className="text-gray-400 text-sm font-bold uppercase">
+            <div className="w-[70%] flex flex-col bg-white dark:bg-[#1e2126] rounded-xl overflow-hidden border border-gray-200 dark:border-white/5">
+                <div className="p-4 border-b border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#252830] flex justify-between items-center">
+                    <h3 className="text-gray-600 dark:text-gray-400 text-sm font-bold uppercase">
                         {activeCategory === null ? 'Tüm Ürünler' : categories.find(c => c.id === activeCategory)?.name || 'Ürünler'}
                     </h3>
                     <div className="flex items-center gap-4">
-                        <span className="text-xs text-gray-400 px-3 py-1 bg-white/5 rounded-full">{filteredProducts.length} Ürün</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 px-3 py-1 bg-gray-200 dark:bg-white/5 rounded-full">{filteredProducts.length} Ürün</span>
                     </div>
                 </div>
 
@@ -273,9 +279,9 @@ const QuickOrder = () => {
                         <div
                             key={prod.id}
                             onClick={() => addToCart(prod)}
-                            className="bg-[#2a2e35] rounded-xl cursor-pointer hover:bg-[#32363e] active:scale-95 transition-all border border-transparent hover:border-orange-500/50 group overflow-hidden flex flex-col h-36 border border-white/5 shadow-md"
+                            className="bg-gray-50 dark:bg-[#2a2e35] rounded-xl cursor-pointer hover:bg-gray-100 dark:hover:bg-[#32363e] active:scale-95 transition-all border border-gray-100 dark:border-transparent hover:border-orange-500/50 group overflow-hidden flex flex-col h-36 shadow-md"
                         >
-                            <div className="h-20 w-full bg-[#1e2126] flex items-center justify-center overflow-hidden border-b border-white/5 relative">
+                            <div className="h-20 w-full bg-gray-200 dark:bg-[#1e2126] flex items-center justify-center overflow-hidden border-b border-gray-100 dark:border-white/5 relative">
                                 {prod.image_url ? (
                                     <img
                                         src={prod.image_url}
@@ -289,12 +295,12 @@ const QuickOrder = () => {
                                         <span className="text-xs text-gray-500">Görsel Yok</span>
                                     </div>
                                 )}
-                                <div className="absolute top-1 right-1 bg-black/80 backdrop-blur-sm text-orange-400 font-bold px-1.5 py-0.5 rounded text-xs border border-white/10">
+                                <div className="absolute top-1 right-1 bg-black/80 backdrop-blur-sm text-yellow-400 font-bold px-1.5 py-0.5 rounded text-xs border border-white/10">
                                     {prod.price} ₺
                                 </div>
                             </div>
                             <div className="p-2 text-center flex-1 flex flex-col justify-center">
-                                <div className="font-bold text-gray-200 text-sm leading-tight line-clamp-2">{prod.name}</div>
+                                <div className="font-bold text-gray-800 dark:text-gray-200 text-sm leading-tight line-clamp-2">{prod.name}</div>
                             </div>
                         </div>
                     ))}
@@ -302,11 +308,11 @@ const QuickOrder = () => {
             </div>
 
             {/* 3. SÜTUN: SEPET (15%) */}
-            <div className="w-[15%] bg-[#2a2e35] rounded-xl border-l-[3px] border-orange-500 flex flex-col shadow-2xl overflow-hidden">
-                <div className="p-3 border-b border-white/5 bg-[#252830] flex flex-col gap-2">
+            <div className="w-[15%] bg-gray-50 dark:bg-[#2a2e35] rounded-xl border-l-[3px] border-orange-500 flex flex-col shadow-2xl overflow-hidden">
+                <div className="p-3 border-b border-gray-200 dark:border-white/5 bg-gray-100 dark:bg-[#252830] flex flex-col gap-2">
                     <div className="flex justify-between items-center">
-                        <h2 className="text-sm font-bold text-white flex items-center gap-2">🛒 Sepetim</h2>
-                        <span className="text-orange-400 font-bold">{cartTotal.toFixed(2)} ₺</span>
+                        <h2 className="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2">🛒 Sepetim</h2>
+                        <span className="text-orange-600 dark:text-orange-400 font-bold">{cartTotal.toFixed(2)} ₺</span>
                     </div>
                     <button onClick={() => setShowCustomItemModal(true)} className="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs py-2 rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-1 shadow-md shadow-purple-600/30">
                         <span>➕ Özel Ürün</span>
@@ -315,20 +321,20 @@ const QuickOrder = () => {
 
                 <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin">
                     {cart.map((item, index) => (
-                        <div key={index} className="flex flex-col bg-[#1e2126] p-2 rounded-lg border border-white/5 shadow-md">
+                        <div key={index} className="flex flex-col bg-white dark:bg-[#1e2126] p-2 rounded-lg border border-gray-200 dark:border-white/5 shadow-md">
                             <div className="flex justify-between items-start cursor-pointer group" onClick={() => setEditingItem({ ...item, index })}>
-                                <div className="text-white font-medium pr-1 group-hover:text-orange-400 transition-colors leading-tight text-[11px] lg:text-xs flex-1">
+                                <div className="text-gray-800 dark:text-white font-medium pr-1 group-hover:text-orange-500 transition-colors leading-tight text-[11px] lg:text-xs flex-1">
                                     {item.name}
                                 </div>
-                                <div className="text-orange-400 font-bold whitespace-nowrap text-[11px] lg:text-xs">{item.price} ₺</div>
+                                <div className="text-orange-600 dark:text-orange-400 font-bold whitespace-nowrap text-[11px] lg:text-xs">{item.price} ₺</div>
                             </div>
-                            {item.note && <div className="text-[10px] text-gray-400 italic mt-1 line-clamp-1 truncate">"{item.note}"</div>}
+                            {item.note && <div className="text-[10px] text-gray-500 dark:text-gray-400 italic mt-1 line-clamp-1 truncate">"{item.note}"</div>}
 
-                            <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
-                                <div className="flex items-center gap-1 bg-[#252830] rounded p-0.5">
-                                    <button onClick={() => updateQuantity(index, -1)} className="w-5 h-5 lg:w-6 lg:h-6 rounded bg-[#2a2e35] text-white hover:bg-red-500/20 active:scale-90 transition-all text-xs font-bold flex items-center justify-center">-</button>
-                                    <span className="text-white font-bold w-3 lg:w-4 text-center text-xs">{item.quantity}</span>
-                                    <button onClick={() => updateQuantity(index, 1)} className="w-5 h-5 lg:w-6 lg:h-6 rounded bg-[#2a2e35] text-white hover:bg-green-500/20 active:scale-90 transition-all text-xs font-bold flex items-center justify-center">+</button>
+                            <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 dark:border-white/5">
+                                <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#252830] rounded p-0.5">
+                                    <button onClick={() => updateQuantity(index, -1)} className="w-5 h-5 lg:w-6 lg:h-6 rounded bg-white dark:bg-[#2a2e35] text-gray-800 dark:text-white hover:bg-red-500/10 active:scale-90 transition-all text-xs font-bold flex items-center justify-center border border-gray-200 dark:border-transparent">-</button>
+                                    <span className="text-gray-800 dark:text-white font-bold w-3 lg:w-4 text-center text-xs">{item.quantity}</span>
+                                    <button onClick={() => updateQuantity(index, 1)} className="w-5 h-5 lg:w-6 lg:h-6 rounded bg-white dark:bg-[#2a2e35] text-gray-800 dark:text-white hover:bg-green-500/10 active:scale-90 transition-all text-xs font-bold flex items-center justify-center border border-gray-200 dark:border-transparent">+</button>
                                 </div>
                                 <button onClick={() => removeFromCart(index)} className="w-6 h-6 flex items-center justify-center rounded text-red-500 hover:bg-red-500/20 transition-all text-sm">🗑️</button>
                             </div>
@@ -344,17 +350,17 @@ const QuickOrder = () => {
 
                 {/* Edit Modal */}
                 {editingItem && (
-                    <div className="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
-                        <div className="bg-[#252830] w-full max-w-sm rounded-3xl p-6 border border-white/10 shadow-2xl">
-                            <h3 className="text-xl font-bold text-white mb-4">{editingItem.name} - Düzenle</h3>
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                        <div className="bg-white dark:bg-[#252830] w-full max-w-sm rounded-[32px] p-6 border border-gray-200 dark:border-white/10 shadow-2xl">
+                            <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">{editingItem.name} - Düzenle</h3>
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-gray-400 text-sm mb-2">Sipariş Notu</label>
-                                    <input type="text" className="w-full bg-[#1a1d21] text-white p-3 rounded-xl border border-white/10 focus:border-orange-500 outline-none transition-all" value={editingItem.note || ''} onChange={e => setEditingItem(prev => ({ ...prev, note: e.target.value }))} autoFocus />
+                                    <label className="block text-gray-500 dark:text-gray-400 text-sm mb-2">Sipariş Notu</label>
+                                    <input type="text" className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-3 rounded-xl border border-gray-200 dark:border-white/10 focus:border-orange-500 outline-none transition-all" value={editingItem.note || ''} onChange={e => setEditingItem(prev => ({ ...prev, note: e.target.value }))} autoFocus />
                                 </div>
                                 <div>
-                                    <label className="block text-gray-400 text-sm mb-2">Ekstra Fiyat (TL)</label>
-                                    <input type="number" className="w-full bg-[#1a1d21] text-white p-3 rounded-xl border border-white/10 focus:border-orange-500 outline-none transition-all" value={editingItem.extraPrice || ''} onChange={e => setEditingItem(prev => ({ ...prev, extraPrice: e.target.value }))} />
+                                    <label className="block text-gray-500 dark:text-gray-400 text-sm mb-2">Ekstra Fiyat (TL)</label>
+                                    <input type="number" className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-3 rounded-xl border border-gray-200 dark:border-white/10 focus:border-orange-500 outline-none transition-all" value={editingItem.extraPrice || ''} onChange={e => setEditingItem(prev => ({ ...prev, extraPrice: e.target.value }))} />
                                     <p className="text-xs text-gray-500 mt-2">Bu tutar birim fiyata eklenir.</p>
                                 </div>
                             </div>
@@ -377,7 +383,7 @@ const QuickOrder = () => {
                     </div>
                 )}
 
-                <div className="p-2 bg-[#252830] border-t border-white/5 space-y-2">
+                <div className="p-2 bg-gray-100 dark:bg-[#252830] border-t border-gray-200 dark:border-white/5 space-y-2">
                     <button
                         onClick={() => handlePaymentClick('cariye_yolla')}
                         className="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-2 lg:py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-95 text-xs lg:text-sm shadow-lg shadow-yellow-600/20"
@@ -407,14 +413,14 @@ const QuickOrder = () => {
             {/* MÜŞTERİ SEÇİMİ (CARİ) POPUP */}
             {showCustomerPopup && (
                 <div className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4">
-                    <div className="bg-[#252830] w-full max-w-lg h-[80vh] flex flex-col rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
+                    <div className="bg-white dark:bg-[#252830] w-full max-w-lg h-[80vh] flex flex-col rounded-[40px] border border-gray-200 dark:border-white/10 shadow-2xl relative overflow-hidden">
 
-                        <div className="p-6 border-b border-white/10 bg-[#1e2126] flex justify-between items-center sticky top-0 z-10">
+                        <div className="p-6 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#1e2126] flex justify-between items-center sticky top-0 z-10">
                             <div>
-                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                                <h3 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                     <span className="text-2xl">📒</span> Cariye Yolla
                                 </h3>
-                                <p className="text-sm text-gray-400 mt-1">Siparişi yazmak istediğiniz müşteriyi seçin.</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Siparişi yazmak istediğiniz müşteriyi seçin.</p>
                             </div>
                             <button onClick={() => setShowCustomerPopup(false)} className="w-10 h-10 rounded-full bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition-colors flex items-center justify-center text-xl">
                                 ✕
@@ -433,15 +439,15 @@ const QuickOrder = () => {
                                     <button
                                         key={cust.id}
                                         onClick={() => handlePayment('cariye_yolla', cust.id)}
-                                        className="w-full p-4 rounded-2xl flex items-center gap-4 transition-all border border-white/5 bg-[#1e2126] text-gray-300 hover:bg-[#32363e] hover:border-orange-500 hover:text-white group text-left shadow-md"
+                                        className="w-full p-4 rounded-2xl flex items-center gap-4 transition-all border border-gray-100 dark:border-white/5 bg-gray-50 dark:bg-[#1e2126] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#32363e] hover:border-orange-500 hover:text-gray-900 dark:hover:text-white group text-left shadow-md"
                                     >
-                                        <div className="w-12 h-12 rounded-full bg-[#2a2e35] flex items-center justify-center text-2xl group-hover:bg-orange-500/20 group-hover:text-orange-400 transition-colors shrink-0 object-cover overflow-hidden">
+                                        <div className="w-12 h-12 rounded-full bg-white dark:bg-[#2a2e35] flex items-center justify-center text-2xl group-hover:bg-orange-500/10 group-hover:text-orange-500 transition-colors shrink-0 object-cover overflow-hidden border border-gray-100 dark:border-transparent">
                                             {cust.is_english ? '🇬🇧' : '👤'}
                                         </div>
                                         <div className="flex-1 truncate">
                                             <div className="font-bold text-lg truncate">{cust.name}</div>
                                         </div>
-                                        <div className="w-8 h-8 rounded-full bg-[#2a2e35] flex items-center justify-center text-sm group-hover:bg-orange-500 group-hover:text-white shrink-0 font-bold">
+                                        <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-[#2a2e35] flex items-center justify-center text-sm group-hover:bg-orange-500 group-hover:text-white shrink-0 font-bold">
                                             ➔
                                         </div>
                                     </button>
@@ -454,26 +460,26 @@ const QuickOrder = () => {
 
             {/* ÖZEL ÜRÜN MODAL */}
             {showCustomItemModal && (
-                <div className="fixed inset-0 bg-black/80 z-[80] flex items-center justify-center p-4">
-                    <div className="bg-[#252830] w-full max-w-sm flex flex-col rounded-3xl border border-white/10 shadow-2xl overflow-hidden p-6 animate-scale-in">
-                        <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">⭐ Özel Ürün Ekle</h3>
-                        <div className="space-y-4">
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[80] flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-[#252830] w-full max-w-sm flex flex-col rounded-[32px] border border-gray-200 dark:border-white/10 shadow-2xl overflow-hidden p-8 animate-scale-in">
+                        <h3 className="text-2xl font-black text-gray-800 dark:text-white mb-6 flex items-center gap-3">⭐ Özel Ürün Ekle</h3>
+                        <div className="space-y-6">
                             <div>
-                                <label className="block text-gray-400 text-sm mb-1">Ürün Adı <span className="text-xs text-gray-500">(Zorunlu)</span></label>
-                                <input type="text" className="w-full bg-[#1a1d21] text-white p-3 rounded-xl border border-white/10 focus:border-purple-500 outline-none" placeholder="Örn: Açık Çay, Servis Ücreti" value={customItem.name} onChange={e => setCustomItem(prev => ({ ...prev, name: e.target.value }))} />
+                                <label className="block text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-widest mb-2 ml-1">Ürün Adı</label>
+                                <input type="text" className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-4 rounded-2xl border border-gray-200 dark:border-white/10 focus:border-purple-500 outline-none transition-all text-lg font-bold" placeholder="Örn: Açık Çay, Servis Ücreti" value={customItem.name} onChange={e => setCustomItem(prev => ({ ...prev, name: e.target.value }))} />
                             </div>
                             <div>
-                                <label className="block text-gray-400 text-sm mb-1">Birim Fiyat (TL) <span className="text-xs text-gray-500">(Zorunlu)</span></label>
-                                <input type="number" className="w-full bg-[#1a1d21] text-white p-3 rounded-xl border border-white/10 focus:border-purple-500 outline-none" placeholder="Örn: 25" value={customItem.price} onChange={e => setCustomItem(prev => ({ ...prev, price: e.target.value }))} />
+                                <label className="block text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-widest mb-2 ml-1">Birim Fiyat (TL)</label>
+                                <input type="number" className="w-full bg-gray-100 dark:bg-[#1a1d21] text-gray-800 dark:text-white p-4 rounded-2xl border border-gray-200 dark:border-white/10 focus:border-purple-500 outline-none transition-all text-lg font-bold" placeholder="Örn: 25" value={customItem.price} onChange={e => setCustomItem(prev => ({ ...prev, price: e.target.value }))} />
                             </div>
                         </div>
-                        <div className="flex gap-3 mt-6">
-                            <button onClick={() => { setShowCustomItemModal(false); setCustomItem({ name: '', price: '' }); }} className="flex-1 py-3 bg-gray-700 rounded-xl text-white font-bold hover:bg-gray-600 active:scale-95 transition-all">İptal</button>
+                        <div className="flex gap-4 mt-8">
+                            <button onClick={() => { setShowCustomItemModal(false); setCustomItem({ name: '', price: '' }); }} className="flex-1 py-4 bg-gray-200 dark:bg-gray-700 rounded-2xl text-gray-700 dark:text-white font-bold hover:bg-gray-300 dark:hover:bg-gray-600 active:scale-95 transition-all uppercase tracking-widest text-sm">İptal</button>
                             <button onClick={() => {
                                 if (!customItem.name || !customItem.price) return showNotification("Lütfen isim ve fiyat girin", "error");
                                 setCart(prev => [...prev, {
                                     product_id: 'custom_' + Date.now(),
-                                    name: customItem.name,
+                                    name: customItem.name.toUpperCase(),
                                     price: parseFloat(customItem.price),
                                     basePrice: parseFloat(customItem.price),
                                     quantity: 1,
@@ -481,7 +487,7 @@ const QuickOrder = () => {
                                 }]);
                                 setShowCustomItemModal(false);
                                 setCustomItem({ name: '', price: '' });
-                            }} className="flex-1 py-3 bg-purple-600 rounded-xl text-white font-bold hover:bg-purple-700 active:scale-95 transition-all">Ekle</button>
+                            }} className="flex-1 py-4 bg-purple-600 rounded-2xl text-white font-bold hover:bg-purple-700 active:scale-95 transition-all shadow-xl shadow-purple-600/20 uppercase tracking-widest text-sm">Ekle</button>
                         </div>
                     </div>
                 </div>

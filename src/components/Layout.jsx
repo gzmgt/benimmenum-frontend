@@ -14,7 +14,7 @@ const Layout = () => {
                 onClick={() => setIsSidebarOpen(false)} // Auto-collapse on link click
                 className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${isActive
                     ? 'bg-orange-500 text-white font-medium shadow-lg shadow-orange-500/30'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-orange-500 dark:hover:text-white hover:bg-orange-500/5 dark:hover:bg-white/5'
                     }`}
             >
                 <span className="text-xl">{icon}</span>
@@ -24,18 +24,19 @@ const Layout = () => {
     };
 
     return (
-        <div className="flex h-screen bg-[#1a1d21] text-gray-200 font-sans relative">
+        <div className="flex h-screen bg-gray-50 dark:bg-[#1a1d21] text-gray-800 dark:text-gray-200 font-sans relative transition-colors duration-300">
 
-            {/* Mobile/Tablet Backdrop */}
+            {/* Sidebar Backdrop */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-20"
+                    className="fixed inset-0 bg-black/50 z-[90] md:hidden backdrop-blur-sm"
                     onClick={() => setIsSidebarOpen(false)}
-                />
+                ></div>
             )}
 
             {/* Sidebar */}
-            <div className={`fixed z-30 h-full w-64 bg-[#1e2126] border-r border-white/5 flex flex-col transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <aside className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-[#1e2126] border-r border-gray-200 dark:border-white/5 z-[100] transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+                }`}>
                 <div className="p-6 flex justify-between items-center">
                     <div className="flex items-center space-x-2">
                         <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center text-white font-bold text-lg">B</div>
@@ -90,20 +91,20 @@ const Layout = () => {
                         <span>Güvenli Çıkış Yap</span>
                     </button>
                 </div>
-            </div>
+            </aside>
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col h-screen overflow-hidden w-full">
                 {/* Header (Mobil uyumluluk veya genel arama için) */}
-                <header className="h-16 bg-[#1e2126] border-b border-white/5 flex items-center justify-between px-6">
-                    <div className="flex items-center gap-4 text-sm text-gray-400">
+                <header className="h-16 bg-white dark:bg-[#1e2126] border-b border-gray-200 dark:border-white/5 flex items-center justify-between px-6 transition-colors duration-300">
+                    <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
                         <button
-                            className="text-white text-2xl focus:outline-none hover:text-orange-500 transition-colors"
+                            className="text-gray-800 dark:text-white text-2xl focus:outline-none hover:text-orange-500 transition-colors"
                             onClick={() => setIsSidebarOpen(true)}
                         >
-                            <span className="bg-[#2a2e35] p-2 rounded-lg border border-white/10 flex items-center justify-center">☰</span>
+                            <span className="bg-gray-100 dark:bg-[#2a2e35] p-2 rounded-lg border border-gray-200 dark:border-white/10 flex items-center justify-center">☰</span>
                         </button>
-                        <span>BenimMenüm - Restoran Yönetim Sistemi</span>
+                        <span className="font-medium">BenimMenüm - Restoran Yönetim Sistemi</span>
                     </div>
                     <div>
                         {/* Sağ üst araçlar */}
@@ -111,7 +112,7 @@ const Layout = () => {
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 overflow-auto p-6 bg-[#1a1d21]">
+                <main className="flex-1 overflow-auto p-4 lg:p-6 bg-gray-50 dark:bg-[#1a1d21] transition-colors duration-300">
                     <Outlet />
                 </main>
             </div>
